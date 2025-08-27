@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root{
+  --brand-grad: linear-gradient(90deg,#ff7a18,#af002d 70%);
+}
+
+body{
+  @apply bg-base-100 text-base-content;
+}
+
+/* small helpers */
+.section { @apply max-w-6xl mx-auto px-6 py-12; }
+.card-transparent { background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); }
