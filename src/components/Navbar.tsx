@@ -1,45 +1,82 @@
-import React, { useEffect, useState } from 'react';
-import { FaGithub, FaLinkedin } from 'react-icons/fa';
-import { FiMenu, FiX, FiSun, FiMoon } from 'react-icons/fi';
+import React, { useEffect, useMemo, useState } from "react";
+import { FaGithub, FaLinkedin } from "react-icons/fa";
+import { FiMenu, FiX, FiSun, FiMoon } from "react-icons/fi";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const [theme, setTheme] = useState('night');
+  // 'dark' | 'cupcake'
+  const [theme, setTheme] = useState("dark");
 
+  // Aplica tema en <html> (daisyUI) + clase 'dark' (Tailwind)
+  const applyTheme = (mode) => {
+    const root = document.documentElement;
+    root.setAttribute("data-theme", mode);
+    root.classList.toggle("dark", mode === "dark");
+  };
+
+  const getInitialTheme = () => {
+    try {
+      const stored = localStorage.getItem("rf-theme");
+      if (stored === "dark" || stored === "cupcake") return stored;
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      return prefersDark ? "dark" : "cupcake";
+    } catch {
+      return "dark";
+    }
+  };
+
+  // init
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    const initial = getInitialTheme();
+    setTheme(initial);
+    applyTheme(initial);
+  }, []);
+
+  // persist + apply on change
+  useEffect(() => {
+    try { localStorage.setItem("rf-theme", theme); } catch {}
+    applyTheme(theme);
   }, [theme]);
 
-  const nav = [
-    { href: '#services', label: 'Servicios' },
-    { href: '#projects', label: 'Proyectos' },
-    { href: '#clients', label: 'Clientes' },
-    { href: '#about', label: 'Nosotros' },
-  ];
+  // sync entre pestañas
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === "rf-theme" && (e.newValue === "dark" || e.newValue === "cupcake")) {
+        setTheme(e.newValue);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const toggleTheme = () => setTheme((t) => (t === "dark" ? "cupcake" : "dark"));
+
+  const nav = useMemo(
+    () => [
+      { href: "#services", label: "Servicios" },
+      { href: "#projects", label: "Proyectos" },
+      { href: "#clients", label: "Clientes" },
+      { href: "#about", label: "Nosotros" },
+    ],
+    []
+  );
 
   const linkBase =
-    'relative px-3 py-2 text-sm font-medium text-base-content/80 hover:text-base-content group';
+    "relative px-3 py-2 text-sm font-medium text-base-content/80 hover:text-base-content group";
   const underline =
-    'after:absolute after:left-0 after:-bottom-0.5 after:h-0.5 after:w-0 after:bg-gradient-to-r after:from-primary after:via-secondary after:to-accent after:transition-all after:duration-300 group-hover:after:w-full';
+    "after:absolute after:left-0 after:-bottom-0.5 after:h-0.5 after:w-0 after:bg-gradient-to-r after:from-primary after:via-secondary after:to-accent after:transition-all after:duration-300 group-hover:after:w-full";
 
   return (
     <nav className="sticky top-0 z-50 border-b border-white/10 bg-base-200/60 backdrop-blur supports-[backdrop-filter]:bg-base-200/40">
       {/* Skip link */}
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 btn btn-sm btn-primary"
-      >
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 btn btn-sm btn-primary">
         Saltar al contenido
       </a>
 
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 md:px-6">
         {/* Brand */}
         <div className="flex items-center gap-2 py-3">
-          <a
-            href="#home"
-            className="btn btn-ghost px-2 text-lg md:text-xl font-black tracking-tight"
-            aria-label="RocketFox — Inicio"
-          >
+          <a href="#home" className="btn btn-ghost px-2 text-lg md:text-xl font-black tracking-tight" aria-label="RocketFox — Inicio">
             <span className="bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
               ROCKETFOX
             </span>
@@ -60,41 +97,25 @@ export default function Navbar() {
 
           <div className="mx-2 hidden h-6 w-px bg-base-content/20 lg:block" />
 
-          <a
-            href="mailto:hola@rocketfox.dev"
-            className="btn btn-primary btn-sm normal-case"
-          >
+          <a href="mailto:hola@rocketfox.dev" className="btn btn-primary btn-sm normal-case">
             Contacto
           </a>
 
-          <a
-            className="btn btn-ghost btn-sm"
-            href="https://github.com/rocketfox"
-            aria-label="GitHub"
-            target="_blank"
-            rel="noreferrer"
-            title="GitHub"
-          >
+          <a className="btn btn-ghost btn-sm" href="https://github.com/rocketfox" aria-label="GitHub" target="_blank" rel="noreferrer" title="GitHub">
             <FaGithub className="h-5 w-5" />
           </a>
-          <a
-            className="btn btn-ghost btn-sm"
-            href="https://linkedin.com/in/rocketfox"
-            aria-label="LinkedIn"
-            target="_blank"
-            rel="noreferrer"
-            title="LinkedIn"
-          >
+          <a className="btn btn-ghost btn-sm" href="https://linkedin.com/in/rocketfox" aria-label="LinkedIn" target="_blank" rel="noreferrer" title="LinkedIn">
             <FaLinkedin className="h-5 w-5" />
           </a>
 
           <button
             className="btn btn-ghost btn-sm"
-            onClick={() => setTheme(theme === 'night' ? 'light' : 'night')}
+            onClick={toggleTheme}
             aria-label="Cambiar tema"
-            title="Cambiar tema"
+            aria-pressed={theme === "dark" ? false : true}
+            title={`Cambiar a ${theme === "dark" ? "cupcake" : "oscuro"}`}
           >
-            {theme === 'night' ? <FiSun className="h-5 w-5" /> : <FiMoon className="h-5 w-5" />}
+            {theme === "dark" ? <FiSun className="h-5 w-5" /> : <FiMoon className="h-5 w-5" />}
           </button>
         </div>
 
@@ -112,27 +133,19 @@ export default function Navbar() {
       {/* Mobile dropdown */}
       <div
         className={`lg:hidden overflow-hidden border-t border-white/10 transition-[max-height] duration-300 ${
-          open ? 'max-h-96' : 'max-h-0'
+          open ? "max-h-96" : "max-h-0"
         } bg-base-200/80`}
       >
         <ul className="menu p-3">
           {nav.map((item) => (
             <li key={item.href}>
-              <a
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className="text-base-content/90"
-              >
+              <a href={item.href} onClick={() => setOpen(false)} className="text-base-content/90">
                 {item.label}
               </a>
             </li>
           ))}
           <li className="mt-2">
-            <a
-              href="mailto:hola@rocketfox.dev"
-              className="btn btn-primary btn-block"
-              onClick={() => setOpen(false)}
-            >
+            <a href="mailto:hola@rocketfox.dev" className="btn btn-primary btn-block" onClick={() => setOpen(false)}>
               Contacto
             </a>
           </li>
@@ -159,11 +172,14 @@ export default function Navbar() {
             </a>
             <button
               className="btn btn-ghost"
-              onClick={() => setTheme(theme === 'night' ? 'light' : 'night')}
+              onClick={() => {
+                toggleTheme();
+                setOpen(false);
+              }}
               aria-label="Cambiar tema"
-              title="Cambiar tema"
+              title={`Cambiar a ${theme === "dark" ? "cupcake" : "oscuro"}`}
             >
-              {theme === 'night' ? <FiSun className="h-5 w-5" /> : <FiMoon className="h-5 w-5" />}
+              {theme === "dark" ? <FiSun className="h-5 w-5" /> : <FiMoon className="h-5 w-5" />}
             </button>
           </li>
         </ul>

@@ -14,3 +14,23 @@ body{
 .section { @apply max-w-6xl mx-auto px-6 py-12; }
 .card-transparent { background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); }
 @tailwind base; @tailwind components; @tailwind utilities;
+/* === RocketFox theme fixes: contraste por tema === */
+@layer utilities {
+  /* Defaults (oscuro / dark) */
+  .rf-muted   { @apply text-neutral-content/80; }
+  .rf-subtle  { @apply text-neutral-content/70; }
+  .rf-card    { @apply rounded-2xl border border-white/10; }
+  .rf-surface { @apply bg-base-100/40; }
+  .rf-code    { @apply text-neutral-content/80; }
+  .rf-window  { @apply bg-gradient-to-b from-base-100/70 to-base-100/40; }
+  .rf-gridmask{ @apply opacity-60; }
+
+  /* Cupcake (claro) — subimos contraste y bordes */
+  [data-theme="cupcake"] .rf-muted   { @apply text-base-content/85; }
+  [data-theme="cupcake"] .rf-subtle  { @apply text-base-content/70; }
+  [data-theme="cupcake"] .rf-card    { @apply border-base-300/70; }
+  [data-theme="cupcake"] .rf-surface { @apply bg-base-100/90; }
+  [data-theme="cupcake"] .rf-code    { @apply text-base-content/85; }
+  [data-theme="cupcake"] .rf-window  { @apply from-base-100 to-base-100/70; }
+  [data-theme="cupcake"] .rf-gridmask{ @apply opacity-30; }
+}
