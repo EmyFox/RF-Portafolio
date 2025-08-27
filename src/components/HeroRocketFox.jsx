@@ -1,4 +1,5 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect } from "react";
+import PromoAnahuac from "./PromoAnahuac";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Rocket,
@@ -11,8 +12,6 @@ import {
   Mail,
   ShieldCheck,
   LayoutGrid,
-  GraduationCap,
-  X,
 } from "lucide-react";
 
 /* ===== Animations ===== */
@@ -81,7 +80,7 @@ function BrowserWindow({ children, path = "/src/components/HeroRocketFox.jsx", c
           <span className="h-3 w-3 rounded-full bg-warning/80" />
           <span className="h-3 w-3 rounded-full bg-success/80" />
         </div>
-        <div className="text-xs text-base-content/70 dark:text-neutral-content/70">{path}</div>
+        <div className="text-xs text-base-content/70 dark:text-neutral-content/70 truncate max-w-[60%]">{path}</div>
       </div>
       {children}
     </div>
@@ -121,88 +120,6 @@ function AppWindow() {
   );
 }
 
-/* ===== Promo Anáhuac (ticket flotante + banda móvil) ===== */
-function PromoAnahuac() {
-  const [show, setShow] = useState(() => {
-    try {
-      return localStorage.getItem("rf-anahuac-hide") !== "1";
-    } catch {
-      return true;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("rf-anahuac-hide", show ? "0" : "1");
-    } catch {}
-  }, [show]);
-
-  if (!show) return null;
-
-  const mailto = "mailto:hola@rocketfox.dev?subject=Descuento%20Anahuac";
-
-  return (
-    <>
-      {/* Mobile banner */}
-      <motion.div
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        className="md:hidden mx-auto max-w-7xl px-6"
-      >
-        <div className="mt-3 flex items-center gap-3 rounded-xl bg-gradient-to-r from-[#F28C00] to-[#ffba3c] px-4 py-3 text-white shadow-lg">
-          <GraduationCap className="h-5 w-5 flex-none" />
-          <p className="text-sm font-medium flex-1">
-            Descuento para estudiantes <strong>Anáhuac</strong>.
-          </p>
-          <a
-            href={mailto}
-            className="btn btn-sm bg-white text-[#F28C00] border-0 hover:brightness-105"
-          >
-            Aplicar
-          </a>
-          <button
-            className="btn btn-ghost btn-sm text-white/90"
-            onClick={() => setShow(false)}
-            aria-label="Cerrar aviso"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      </motion.div>
-
-      {/* Desktop floating ticket */}
-      <motion.div
-        initial={{ y: -20, opacity: 0, rotate: -4 }}
-        animate={{ y: 0, opacity: 1, rotate: 0 }}
-        className="pointer-events-auto hidden md:block"
-      >
-        <div className="absolute right-4 top-4 z-40">
-          <div className="flex items-center gap-3 rounded-2xl bg-gradient-to-br from-[#F28C00] via-[#ffba3c] to-[#ff9800] px-4 py-3 text-white shadow-2xl ring-1 ring-white/20">
-            <GraduationCap className="h-5 w-5 flex-none" />
-            <div className="mr-1">
-              <div className="text-xs/4 uppercase tracking-wider opacity-90">Beneficio</div>
-              <div className="text-sm font-semibold -mt-0.5">Estudiantes Anáhuac</div>
-            </div>
-            <a
-              href={mailto}
-              className="btn btn-xs bg-white text-[#F28C00] border-0 hover:brightness-105"
-            >
-              Aplicar
-            </a>
-            <button
-              className="btn btn-ghost btn-xs text-white/90"
-              onClick={() => setShow(false)}
-              aria-label="Cerrar aviso"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </motion.div>
-    </>
-  );
-}
-
 /* ===== HERO ===== */
 export default function Hero() {
   const prefersReduced = useReducedMotion();
@@ -218,7 +135,7 @@ export default function Hero() {
 
       <motion.div variants={container} initial="hidden" animate="show" className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-start gap-y-12 gap-x-8 px-6 md:grid-cols-12">
         {/* LEFT */}
-        <div className="md:col-span-6 lg:col-span-6">
+        <div className="md:col-span-7 lg:col-span-7">
           <motion.div variants={item} className="mb-4 inline-flex items-center gap-2 rounded-full border border-base-300/70 dark:border-white/10 bg-base-100/90 dark:bg-base-100/40 px-3 py-2 text-sm shadow-inner backdrop-blur">
             <span className="badge badge-info badge-sm" aria-hidden="true" />
             <span className="text-base-content/85 dark:text-neutral-content/80">Enterprise Frontend Engineering</span>
@@ -243,17 +160,17 @@ export default function Hero() {
           <motion.div variants={item} className="mt-8">
             <div className="rounded-2xl border border-base-300/70 dark:border-white/10 bg-base-100/90 dark:bg-base-100/40 p-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <a href="mailto:hola@rocketfox.dev" className="btn btn-ghost h-11 md:h-12 px-3 md:px-4 justify-start gap-2 min-w-0">
-                  <Mail className="h-5 w-5" aria-hidden="true" />
-                  <span className="truncate" title="hola@rocketfox.dev">hola@rocketfox.dev</span>
+                <a href="mailto:hola@rocketfox.dev" className="btn btn-ghost h-11 md:h-12 w-full justify-start gap-2 overflow-hidden">
+                  <Mail className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="flex-1 truncate" title="hola@rocketfox.dev">hola@rocketfox.dev</span>
                 </a>
-                <a href="https://github.com/rocketfox" className="btn btn-ghost h-11 md:h-12 px-3 md:px-4 justify-start gap-2 min-w-0" aria-label="GitHub">
-                  <Github className="h-5 w-5" aria-hidden="true" />
-                  <span className="truncate" title="github.com/rocketfox">github.com/rocketfox</span>
+                <a href="https://github.com/rocketfox" className="btn btn-ghost h-11 md:h-12 w-full justify-start gap-2 overflow-hidden" aria-label="GitHub">
+                  <Github className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="flex-1 truncate" title="github.com/rocketfox">github.com/rocketfox</span>
                 </a>
-                <a href="https://linkedin.com/in/rocketfox" className="btn btn-ghost h-11 md:h-12 px-3 md:px-4 justify-start gap-2 min-w-0" aria-label="LinkedIn">
-                  <Linkedin className="h-5 w-5" aria-hidden="true" />
-                  <span className="truncate" title="linkedin.com/in/rocketfox">linkedin.com/in/rocketfox</span>
+                <a href="https://linkedin.com/in/rocketfox" className="btn btn-ghost h-11 md:h-12 w-full justify-start gap-2 overflow-hidden" aria-label="LinkedIn">
+                  <Linkedin className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="flex-1 truncate" title="linkedin.com/in/rocketfox">linkedin.com/in/rocketfox</span>
                 </a>
               </div>
             </div>
@@ -280,7 +197,7 @@ export default function Hero() {
         </div>
 
         {/* RIGHT */}
-        <div className="md:col-span-6 lg:col-span-6">
+        <div className="md:col-span-5 lg:col-span-5">
           <div className="relative min-h-[420px] sm:min-h-[460px] lg:min-h-[520px] md:pr-6 lg:pr-10">
             {/* Badges decorativos */}
             <div className="pointer-events-none absolute -left-6 -top-3 hidden md:block -z-10">
@@ -308,7 +225,7 @@ export default function Hero() {
             >
               <BrowserWindow>
                 <div className="relative rounded-b-2xl bg-gradient-to-b from-base-100 to-base-100/70 dark:from-base-100/70 dark:to-base-100/40 p-5">
-                  <div className="h-[220px] sm:h-[240px] lg:h-[260px] overflow-auto">
+                  <div className="h-[180px] sm:h-[220px] lg:h-[260px] overflow-auto">
                     <pre className="whitespace-pre font-mono text-[13px] leading-6 text-base-content/85 dark:text-neutral-content/80">
 {`export function Button(){
   return (
