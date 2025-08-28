@@ -11,7 +11,7 @@ import {
   Filter,
 } from "lucide-react";
 
-// ====== DATA ================================================================
+/* ======================= DATA ======================= */
 const PROJECTS = [
   {
     key: "social",
@@ -83,7 +83,7 @@ const PROJECTS = [
   },
 ];
 
-// ====== UTILS ===============================================================
+/* ======================= UTILS ======================= */
 const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.06 } } };
 const item = { hidden: { y: 10, opacity: 0 }, show: { y: 0, opacity: 1, transition: { duration: 0.45, ease: "easeOut" } } };
 
@@ -95,7 +95,7 @@ function StatusBadge({ status }) {
 function MetricCell({ k, v }) {
   return (
     <div className="flex flex-col justify-center gap-1 p-3">
-      <div className="text-xs text-neutral-content/70">{k}</div>
+      <div className="text-xs rf-subtle">{k}</div>
       <div className="text-base font-semibold tracking-tight">{v}</div>
     </div>
   );
@@ -123,10 +123,15 @@ function ProjectCard({ p, reducedMotion, onKeyOpen, highlighted }) {
       id={`project-${p.key}`}
     >
       {/* Gradient border wrapper */}
-      <div className={`relative rounded-2xl p-[1px] bg-gradient-to-br from-white/10 via-white/0 to-white/10 ${highlighted ? "ring-2 ring-secondary/50" : ""}`}>
-        <div className="rounded-2xl border border-white/10 bg-base-200/60 shadow-lg backdrop-blur transition-shadow group-hover:shadow-xl focus-within:ring-2 focus-within:ring-primary/40">
-          {/* Top accent line */}
-          <div className="h-0.5 w-full bg-gradient-to-r from-primary/40 via-secondary/40 to-accent/40" />
+      <div
+        className={`relative rounded-2xl p-[1px] bg-gradient-to-br from-base-content/10 via-transparent to-base-content/10 dark:from-white/10 dark:to-white/10 ${
+          highlighted ? "ring-2 ring-secondary/50" : ""
+        }`}
+      >
+        {/* Tarjeta real */}
+        <div className="relative overflow-hidden rounded-2xl border border-base-300/70 dark:border-white/10 bg-base-200/60 shadow-lg backdrop-blur transition-shadow group-hover:shadow-xl focus-within:ring-2 focus-within:ring-primary/40">
+          {/* Top accent line (ahora dentro y clippeada) */}
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary/40 via-secondary/40 to-accent/40" />
 
           <div className="p-6 space-y-5">
             {/* Header */}
@@ -134,17 +139,20 @@ function ProjectCard({ p, reducedMotion, onKeyOpen, highlighted }) {
               <div className="inline-flex min-w-0 items-center gap-3">
                 {/* Icon with gradient ring */}
                 <span className="relative inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl">
-                  <span className="absolute -inset-[1px] rounded-xl bg-gradient-to-br from-primary/40 to-accent/40 opacity-60" aria-hidden />
-                  <span className="relative inline-grid h-full w-full place-items-center rounded-xl bg-base-100 ring-1 ring-white/10">
+                  <span
+                    className="absolute -inset-[1px] rounded-xl bg-gradient-to-br from-primary/40 to-accent/40 opacity-60"
+                    aria-hidden
+                  />
+                  <span className="relative inline-grid h-full w-full place-items-center rounded-xl bg-base-100 ring-1 ring-base-300/70 dark:ring-white/10">
                     <p.icon className="h-5 w-5 opacity-80" />
                   </span>
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] uppercase tracking-wider text-neutral-content/60">{p.category}</p>
+                  <p className="text-[11px] uppercase tracking-wider rf-subtle">{p.category}</p>
                   <h3 id={`title-${p.key}`} className="text-base font-semibold leading-tight break-words">
                     {p.title}
                   </h3>
-                  <p className="text-xs text-neutral-content/70 break-words">{p.subtitle}</p>
+                  <p className="text-xs rf-subtle break-words">{p.subtitle}</p>
                 </div>
               </div>
               <StatusBadge status={p.status} />
@@ -154,42 +162,48 @@ function ProjectCard({ p, reducedMotion, onKeyOpen, highlighted }) {
             <motion.div
               initial={false}
               whileHover={reducedMotion ? undefined : { scale: 1.01 }}
-              className="relative overflow-hidden rounded-xl border border-white/10 bg-base-100/60"
+              className="relative overflow-hidden rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/60"
             >
-              <div className="flex items-center gap-1.5 border-b border-white/10 bg-base-200/60 px-3 py-2" aria-hidden>
+              <div
+                className="flex items-center gap-1.5 border-b border-base-300/60 dark:border-white/10 bg-base-200/60 px-3 py-2"
+                aria-hidden
+              >
                 <span className="h-2.5 w-2.5 rounded-full bg-error/70" />
                 <span className="h-2.5 w-2.5 rounded-full bg-warning/70" />
                 <span className="h-2.5 w-2.5 rounded-full bg-success/70" />
-                <span className="ml-auto text-[10px] text-neutral-content/60">/projects/{p.key}</span>
+                <span className="ml-auto text-[10px] rf-subtle">/projects/{p.key}</span>
               </div>
               <div className={`h-36 w-full bg-gradient-to-r ${p.banner}`} />
               {/* subtle noise */}
               <svg className="pointer-events-none absolute inset-0 opacity-[0.06]" xmlns="http://www.w3.org/2000/svg">
-                <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch" /></filter>
+                <filter id="n">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch" />
+                </filter>
                 <rect width="100%" height="100%" filter="url(#n)" />
               </svg>
             </motion.div>
 
             {/* Description */}
-            <p className="text-sm leading-relaxed text-neutral-content/80 break-words">{p.desc}</p>
+            <p className="text-sm leading-relaxed rf-muted break-words">{p.desc}</p>
 
-            {/* Tags as soft pills */}
+            {/* Tags */}
             <div className="flex flex-wrap gap-2">
               {p.tags.map((t) => (
-                <span key={t} className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-base-100/60 px-2.5 py-1 text-xs text-neutral-content/80">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary/70" aria-hidden />{t}
+                <span
+                  key={t}
+                  className="inline-flex items-center gap-1 rounded-full border border-base-300/70 dark:border-white/10 bg-base-100/60 px-2.5 py-1 text-xs rf-muted"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary/70" aria-hidden />
+                  {t}
                 </span>
               ))}
             </div>
 
             {/* Metrics */}
-            <div className="rounded-xl border border-white/10 bg-base-100/40">
-              <div className="grid grid-cols-2 divide-x divide-white/10">
+            <div className="rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/40">
+              <div className="grid grid-cols-2 divide-x divide-base-300/60 dark:divide-white/10">
                 {p.metrics.map((m) => (
-                  <div key={m.k} className="flex flex-col justify-center gap-1 p-3">
-                    <div className="text-xs text-neutral-content/70">{m.k}</div>
-                    <div className="text-base font-semibold tracking-tight">{m.v}</div>
-                  </div>
+                  <MetricCell key={m.k} k={m.k} v={m.v} />
                 ))}
               </div>
             </div>
@@ -213,22 +227,22 @@ function ProjectCard({ p, reducedMotion, onKeyOpen, highlighted }) {
   );
 }
 
+
+/* ======================= PAGE ======================= */
 export default function Projects() {
   const reducedMotion = useReducedMotion();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Todas");
   const [sort, setSort] = useState("relevance");
-  const [layout, setLayout] = useState("grid"); // grid | masonry
+  const [layout, setLayout] = useState("grid");
   const [activeTags, setActiveTags] = useState(new Set());
-  const [highlight, setHighlight] = useState(null); // key para destacar por deep-link
+  const [highlight, setHighlight] = useState(null);
 
   const debouncedQuery = useDebouncedValue(query, 350);
 
-  // Tags únicas para chips
   const allTags = useMemo(() => Array.from(new Set(PROJECTS.flatMap(p => p.tags))).sort(), []);
   const categories = useMemo(() => ["Todas", ...Array.from(new Set(PROJECTS.map(p => p.category)))], []);
 
-  // Cargar estado desde URL/localStorage
   useEffect(() => {
     try {
       const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : "");
@@ -254,7 +268,6 @@ export default function Projects() {
     } catch {}
   }, []);
 
-  // Guardar en URL y localStorage
   useEffect(() => {
     try {
       const params = new URLSearchParams();
@@ -270,7 +283,6 @@ export default function Projects() {
     } catch {}
   }, [debouncedQuery, category, sort, layout, activeTags]);
 
-  // Limpiar highlight automáticamente
   useEffect(() => {
     if (!highlight) return;
     const id = setTimeout(() => setHighlight(null), 2000);
@@ -322,7 +334,7 @@ export default function Projects() {
         <div className="mb-6 flex flex-col gap-4 md:mb-8 md:flex-row md:items-end md:justify-between">
           <div>
             <h2 className="text-3xl md:text-4xl font-black tracking-tight">Proyectos destacados</h2>
-            <p className="mt-2 text-sm text-neutral-content/70">Selección con foco en rendimiento, accesibilidad y escala.</p>
+            <p className="mt-2 text-sm rf-subtle">Selección con foco en rendimiento, accesibilidad y escala.</p>
           </div>
 
           {/* toolbar */}
@@ -358,7 +370,11 @@ export default function Projects() {
         {/* chips de tags */}
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {allTags.map((t) => (
-            <button key={t} className={`badge badge-outline cursor-pointer select-none ${activeTags.has(t) ? 'badge-primary' : ''}`} onClick={() => toggleTag(t)}>
+            <button
+              key={t}
+              className={`badge badge-outline cursor-pointer select-none ${activeTags.has(t) ? "badge-primary" : ""}`}
+              onClick={() => toggleTag(t)}
+            >
               {t}
             </button>
           ))}
@@ -367,7 +383,9 @@ export default function Projects() {
           )}
         </div>
 
-        <div className="mb-4 text-xs text-neutral-content/70" aria-live="polite">{filtered.length} resultado{filtered.length !== 1 ? "s" : ""}</div>
+        <div className="mb-4 text-xs rf-subtle" aria-live="polite">
+          {filtered.length} resultado{filtered.length !== 1 ? "s" : ""}
+        </div>
 
         {/* LAYOUT */}
         {layout === "grid" ? (

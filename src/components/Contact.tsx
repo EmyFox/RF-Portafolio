@@ -51,6 +51,12 @@ export default function Contact() {
     show: { y: 0, opacity: 1, transition: { duration: 0.4, ease: "easeOut" } },
   };
 
+  const cardShell =
+    "card overflow-hidden rounded-2xl border border-base-300/70 dark:border-white/10 bg-base-200/90 dark:bg-base-200/60 backdrop-blur";
+
+  const iconShell =
+    "inline-grid h-10 w-10 place-items-center rounded-xl bg-base-100 ring-1 ring-base-300/70 dark:ring-white/10";
+
   return (
     <section id="contact" className="relative py-16">
       {/* fondo sutil */}
@@ -61,7 +67,7 @@ export default function Contact() {
       <div className="relative mx-auto max-w-7xl px-6">
         <div className="mb-8">
           <h2 className="text-3xl md:text-4xl font-black tracking-tight">Contacto</h2>
-          <p className="mt-2 text-sm text-neutral-content/70">
+          <p className="mt-2 text-sm rf-subtle">
             Sin formularios. Conecta directo por correo, redes o agenda una llamada.
           </p>
         </div>
@@ -73,16 +79,16 @@ export default function Contact() {
           className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
         >
           {/* Card: Email directo */}
-          <motion.article variants={item} className="card overflow-hidden rounded-2xl border border-white/10 bg-base-200/60 backdrop-blur">
+          <motion.article variants={item} className={cardShell}>
             <div className="h-1 w-full bg-gradient-to-r from-primary/50 via-secondary/40 to-accent/40" />
             <div className="card-body gap-4">
               <div className="flex items-center gap-2">
-                <span className="inline-grid h-10 w-10 place-items-center rounded-xl bg-base-100 ring-1 ring-white/10">
+                <span className={iconShell}>
                   <Mail className="h-5 w-5" />
                 </span>
                 <h3 className="text-base font-semibold">Correo directo</h3>
               </div>
-              <p className="text-sm text-neutral-content/80">
+              <p className="text-sm rf-muted">
                 Respuesta rápida. Incluye contexto del proyecto si puedes.
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -101,18 +107,16 @@ export default function Contact() {
           </motion.article>
 
           {/* Card: Redes */}
-          <motion.article variants={item} className="card overflow-hidden rounded-2xl border border-white/10 bg-base-200/60 backdrop-blur">
+          <motion.article variants={item} className={cardShell}>
             <div className="h-1 w-full bg-gradient-to-r from-secondary/50 via-accent/40 to-primary/40" />
             <div className="card-body gap-4">
               <div className="flex items-center gap-2">
-                <span className="inline-grid h-10 w-10 place-items-center rounded-xl bg-base-100 ring-1 ring-white/10">
+                <span className={iconShell}>
                   <Github className="h-5 w-5" />
                 </span>
                 <h3 className="text-base font-semibold">Redes profesionales</h3>
               </div>
-              <p className="text-sm text-neutral-content/80">
-                Código, caso de estudios y trayectoria.
-              </p>
+              <p className="text-sm rf-muted">Código, caso de estudios y trayectoria.</p>
               <div className="flex flex-wrap items-center gap-2">
                 <a href={github} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm gap-2" aria-label="GitHub">
                   <Github className="h-4 w-4" /> GitHub
@@ -125,16 +129,16 @@ export default function Contact() {
           </motion.article>
 
           {/* Card: Agenda / Reunión */}
-          <motion.article variants={item} className="card overflow-hidden rounded-2xl border border-white/10 bg-base-200/60 backdrop-blur">
+          <motion.article variants={item} className={cardShell}>
             <div className="h-1 w-full bg-gradient-to-r from-accent/50 via-primary/40 to-secondary/40" />
             <div className="card-body gap-4">
               <div className="flex items-center gap-2">
-                <span className="inline-grid h-10 w-10 place-items-center rounded-xl bg-base-100 ring-1 ring-white/10">
+                <span className={iconShell}>
                   <Calendar className="h-5 w-5" />
                 </span>
                 <h3 className="text-base font-semibold">Agenda una llamada</h3>
               </div>
-              <p className="text-sm text-neutral-content/80">
+              <p className="text-sm rf-muted">
                 15–30 min para alinear objetivos y tiempos. Sin compromiso.
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -149,18 +153,16 @@ export default function Contact() {
           </motion.article>
 
           {/* Card: Documentos (CV + vCard) */}
-          <motion.article variants={item} className="card overflow-hidden rounded-2xl border border-white/10 bg-base-200/60 backdrop-blur md:col-span-2 lg:col-span-1">
+          <motion.article variants={item} className={`${cardShell} md:col-span-2 lg:col-span-1`}>
             <div className="h-1 w-full bg-gradient-to-r from-primary/40 via-info/40 to-secondary/40" />
             <div className="card-body gap-4">
               <div className="flex items-center gap-2">
-                <span className="inline-grid h-10 w-10 place-items-center rounded-xl bg-base-100 ring-1 ring-white/10">
+                <span className={iconShell}>
                   <FileText className="h-5 w-5" />
                 </span>
                 <h3 className="text-base font-semibold">Archivos</h3>
               </div>
-              <p className="text-sm text-neutral-content/80">
-                Descarga rápida de CV y tarjeta de contacto.
-              </p>
+              <p className="text-sm rf-muted">Descarga rápida de CV y tarjeta de contacto.</p>
               <div className="flex flex-wrap items-center gap-2">
                 <a href={cvUrl} className="btn btn-ghost btn-sm gap-2" target="_blank" rel="noreferrer">
                   <Download className="h-4 w-4" /> CV (PDF)
@@ -174,8 +176,8 @@ export default function Contact() {
         </motion.div>
 
         {/* Cinta inferior */}
-        <div className="mt-8 rounded-xl border border-white/10 bg-base-200/60 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-neutral-content/70">
+        <div className="mt-8 rounded-xl border border-base-300/70 dark:border-white/10 bg-base-200/90 dark:bg-base-200/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm rf-subtle">
             <span>
               Respondo en ~24h. Si es urgente, pon <strong>[URGENTE]</strong> en el asunto del correo.
             </span>

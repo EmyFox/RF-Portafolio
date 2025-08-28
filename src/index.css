@@ -1,22 +1,55 @@
+/* === Tailwind core: SOLAMENTE una vez y arriba === */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root{
-  --brand-grad: linear-gradient(90deg,#ff7a18,#af002d 70%);
+/* === Design tokens globales === */
+:root {
+  --brand-grad: linear-gradient(90deg, #ff7a18, #af002d 70%);
 }
 
-body{
-  @apply bg-base-100 text-base-content;
+/* === Base layer: estilos globales como <body> === */
+@layer base {
+  /* Usa los tokens de daisyUI: base-100 / base-content */
+  body {
+    @apply bg-base-100 text-base-content;
+  }
 }
 
-/* small helpers */
-.section { @apply max-w-6xl mx-auto px-6 py-12; }
-.card-transparent { background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); }
-@tailwind base; @tailwind components; @tailwind utilities;
-/* === RocketFox theme fixes: contraste por tema === */
+/* === Components layer: componentes y helpers “de bloque” === */
+@layer components {
+  /* Layout helper */
+  .section { @apply max-w-6xl mx-auto px-6 py-12; }
+
+  /* Card translúcida (usa layer components para orden correcto) */
+  .card-transparent {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.05),
+      rgba(255, 255, 255, 0.02)
+    );
+  }
+
+  /* Navbar links con contraste por tema */
+  .nav-link {
+    @apply relative px-3 py-2 text-sm font-medium transition-colors;
+    @apply text-base-content/85; /* default (claro) */
+  }
+  [data-theme="dark"] .nav-link {
+    @apply text-neutral-content/80 hover:text-neutral-content;
+  }
+  [data-theme="cupcake"] .nav-link {
+    @apply text-base-content/95 hover:text-base-content;
+  }
+
+  .nav-divider { @apply h-6 w-px; }
+  [data-theme="dark"] .nav-divider { @apply bg-white/20; }
+  [data-theme="cupcake"] .nav-divider { @apply bg-base-content/15; }
+}
+
+/* === Utilities layer: pequeños ajustes utilitarios (rf-*) === */
 @layer utilities {
-  /* Defaults (oscuro / dark) */
+  /* Defaults (oscuro) */
   .rf-muted   { @apply text-neutral-content/80; }
   .rf-subtle  { @apply text-neutral-content/70; }
   .rf-card    { @apply rounded-2xl border border-white/10; }
@@ -25,7 +58,7 @@ body{
   .rf-window  { @apply bg-gradient-to-b from-base-100/70 to-base-100/40; }
   .rf-gridmask{ @apply opacity-60; }
 
-  /* Cupcake (claro) — subimos contraste y bordes */
+  /* Cupcake (claro) — más contraste */
   [data-theme="cupcake"] .rf-muted   { @apply text-base-content/85; }
   [data-theme="cupcake"] .rf-subtle  { @apply text-base-content/70; }
   [data-theme="cupcake"] .rf-card    { @apply border-base-300/70; }
