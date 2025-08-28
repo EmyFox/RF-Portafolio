@@ -3,327 +3,243 @@ import { motion, useReducedMotion } from "framer-motion";
 import { GraduationCap, X } from "lucide-react";
 
 /**
- * PROMO ANÁHUAC — “Obra de arte” edition
+ * PromoAnahuac — Brand-first, sin perforaciones (clean pill)
  *
  * Props:
- * - email: string                                  (default: "hola@rocketfox.dev")
- * - subject: string                                (default: "Descuento Anáhuac")
- * - ctaLabel: string                               (default: "Aplicar")
- * - storageKey: string                             (default: "rf-anahuac-hide")
- * - variant: "both" | "banner" | "ticket" | "modal"(default: "both")
- * - gradient: { from, via, to }                    (default: Anáhuac orange)
- * - rememberClose: boolean                         (default: false → siempre muestra al cargar)
- * - ribbonText: string                             (default: "Beneficio")
- * - headline: string                               (default: "Estudiantes Anáhuac")
- * - subcopy: string                                (default: "Descuento para estudiantes Anáhuac.")
+ * - email, subject, ctaLabel, storageKey, variant ("both" | "banner" | "ticket"), gradient, rememberClose
+ * - ribbonText, headline, subcopy
+ * - logoUrl: URL del logo Anáhuac (default: el que nos pasaste)
  */
 
 export default function PromoAnahuac({
   email = "hola@rocketfox.dev",
   subject = "Descuento Anáhuac",
-  ctaLabel = "Aplicar",
+  ctaLabel = "APLICAR",
   storageKey = "rf-anahuac-hide",
   variant = "both",
-  gradient = { from: "#F28C00", via: "#ffba3c", to: "#ff9800" },
+  gradient = { from: "#F28C00", via: "#ffba3c", to: "#c86d00" }, // acorde al logo
   rememberClose = false,
-  ribbonText = "Beneficio",
+  ribbonText = "BENEFICIO",
   headline = "Estudiantes Anáhuac",
   subcopy = "Descuento para estudiantes Anáhuac.",
+  logoUrl = "https://www.anahuac.mx/veracruz/matrix/logomain-2022m.png",
 }) {
   const prefersReduced = useReducedMotion();
+
+  // visibilidad (si rememberClose = true, persistimos)
   const [show, setShow] = useState(true);
-
-  // Si quieres que "cierre" persista, activa rememberClose
   useEffect(() => {
     if (!rememberClose) return;
-    try {
-      const saved = localStorage.getItem(storageKey);
-      setShow(saved !== "1");
-    } catch {}
+    try { setShow(localStorage.getItem(storageKey) !== "1"); } catch {}
   }, [rememberClose, storageKey]);
-
   useEffect(() => {
     if (!rememberClose) return;
-    try {
-      localStorage.setItem(storageKey, show ? "0" : "1");
-    } catch {}
+    try { localStorage.setItem(storageKey, show ? "0" : "1"); } catch {}
   }, [show, rememberClose, storageKey]);
-
   if (!show) return null;
 
   const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}`;
-  const gradStyle = {
-    backgroundImage: `linear-gradient(to bottom right, ${gradient.from}, ${gradient.via}, ${gradient.to})`,
-  };
 
-  /* ==============================
-   * FX Helpers
-   * ============================== */
-  const Confetti = ({ count = 18, duration = 1.2 }) => {
-    const pieces = useMemo(() => {
-      const arr = [];
-      for (let i = 0; i < count; i++) {
-        arr.push({
-          id: i,
-          x: Math.random() * 100,
-          delay: Math.random() * 0.6,
-          rot: (Math.random() * 140 - 70).toFixed(0),
-          size: 6 + Math.random() * 8,
-        });
-      }
-      return arr;
-    }, [count]);
+  /* ============== FX helpers ============== */
+  const Particles = ({ n = 16 }) => {
     if (prefersReduced) return null;
-    return (
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-visible">
-        {pieces.map((p) => (
-          <motion.span
-            key={p.id}
-            initial={{ y: -20, x: `${p.x}%`, rotate: 0, opacity: 0 }}
-            animate={{ y: 40, rotate: parseInt(p.rot, 10), opacity: 1 }}
-            transition={{ duration, delay: p.delay, ease: "easeOut" }}
-            className="absolute top-0 block"
-            style={{
-              width: p.size,
-              height: p.size * 0.4,
-              borderRadius: 2,
-              background:
-                Math.random() > 0.5
-                  ? "linear-gradient(90deg, #fff, rgba(255,255,255,.7))"
-                  : "linear-gradient(90deg, rgba(255,255,255,.85), rgba(255,255,255,.35))",
-              boxShadow: "0 0 10px rgba(255,255,255,.35)",
-              left: 0,
-            }}
-          />
-        ))}
-      </div>
+    const pts = useMemo(
+      () => Array.from({ length: n }, (_, i) => ({
+        id: i,
+        left: 8 + Math.random() * 92,
+        top: 15 + Math.random() * 70,
+        size: 2 + Math.random() * 2,
+        drift: 5 + Math.random() * 8,
+        delay: Math.random() * 1.5,
+        opacity: 0.2 + Math.random() * 0.35,
+      })),
+      [n]
     );
-  };
-
-  const AuroraLayer = () => {
-    if (prefersReduced) return null;
-    return (
-      <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden rounded-2xl">
-        <motion.div
-          className="absolute -top-24 -left-28 h-[26rem] w-[26rem] rounded-full blur-3xl opacity-30"
-          style={{ background: `radial-gradient(closest-side, rgba(255,255,255,.45), transparent)` }}
-          animate={{ x: [0, 18, -12, 0], y: [0, -12, 20, 0] }}
-          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <motion.div
-          className="absolute -bottom-20 -right-20 h-[24rem] w-[24rem] rounded-full blur-3xl opacity-25"
-          style={{ background: `radial-gradient(closest-side, rgba(255,255,255,.35), transparent)` }}
-          animate={{ x: [0, -14, 10, 0], y: [0, 16, -18, 0] }}
-          transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;utf8,\
-          %3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22 viewBox=%220 0 40 40%22%3E%3Cpath fill=%22rgba(255,255,255,0.06)%22 d=%22M0 39h40v1H0zM39 0v40h1V0z%22/%3E%3C/svg%3E')] opacity-30" />
-      </div>
-    );
-  };
-
-  const Sheen = () => (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
-    >
-      <motion.div
-        initial={{ x: "-120%" }}
-        animate={{ x: "120%" }}
-        transition={{ duration: 2.2, ease: "easeInOut", repeat: Infinity, repeatDelay: 3 }}
-        className="absolute top-0 h-full w-1/3 rotate-12"
-        style={{
-          background:
-            "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.25) 50%, rgba(255,255,255,0) 100%)",
-          filter: "blur(6px)",
-        }}
+    return pts.map(p => (
+      <motion.span
+        key={p.id}
+        className="absolute rounded-full bg-white"
+        style={{ left: `${p.left}%`, top: `${p.top}%`, width: p.size, height: p.size, opacity: p.opacity }}
+        animate={{ y: [0, -p.drift, 0] }}
+        transition={{ duration: 3.4 + Math.random(), repeat: Infinity, ease: "easeInOut", delay: p.delay }}
+        aria-hidden
       />
-    </div>
-  );
+    ));
+  };
 
-  // CTA magnético (siguiendo el cursor)
   const MagneticCTA = ({ href, children, size = "sm" }) => {
     const ref = useRef(null);
     const onMove = (e) => {
       if (prefersReduced) return;
-      const el = ref.current;
-      if (!el) return;
+      const el = ref.current; if (!el) return;
       const r = el.getBoundingClientRect();
       const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
       const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
       el.style.transform = `translate(${dx * 6}px, ${dy * 6}px)`;
     };
-    const reset = () => {
-      if (!ref.current) return;
-      ref.current.style.transform = "translate(0,0)";
-    };
+    const reset = () => { if (ref.current) ref.current.style.transform = "translate(0,0)"; };
     return (
       <a href={href} className={`btn ${size === "sm" ? "btn-sm" : "btn-md"} bg-white text-[#F28C00] border-0 hover:brightness-105 relative overflow-hidden`}>
-        <span
-          ref={ref}
-          onPointerMove={onMove}
-          onPointerLeave={reset}
-          className="inline-flex items-center gap-2"
-        >
+        <span ref={ref} onPointerMove={onMove} onPointerLeave={reset} className="inline-flex items-center gap-2">
           {children}
         </span>
       </a>
     );
   };
 
-  /* ==============================
-   * Blocks
-   * ============================== */
-  const Shell = ({ children, className = "", style = {} }) => (
-    <div
-      className={`relative ${className} rounded-2xl text-white ring-1 ring-white/20 shadow-2xl`}
-      style={{ ...gradStyle, ...style }}
-    >
-      <AuroraLayer />
-      <Sheen />
-      {children}
-      {!prefersReduced && <Confetti />}
-    </div>
-  );
-
-  // “Ticket” con perforaciones (CSS mask) + línea punteada
-  const Ticket = () => {
-    return (
-      <div className="absolute right-4 top-4 z-40">
-        <Shell
-          className="flex items-center gap-3 px-4 py-3"
-          style={{
-            WebkitMaskImage:
-              "radial-gradient(14px at 0 20px, transparent 98%, black) , radial-gradient(14px at 100% 20px, transparent 98%, black) , radial-gradient(14px at 0 calc(100% - 20px), transparent 98%, black) , radial-gradient(14px at 100% calc(100% - 20px), transparent 98%, black) , linear-gradient(black, black)",
-            WebkitMaskComposite: "destination-out, destination-out, destination-out, destination-out, source-over",
-            maskComposite: "exclude",
-          }}
-        >
-          <div className="absolute inset-y-2 left-1/2 w-px border-l border-dashed border-white/50 opacity-60" aria-hidden />
-          <div className="flex items-center gap-3 pr-3">
-            <span className="inline-flex items-center gap-2 rounded-md bg-white/15 px-2 py-1 text-[11px] uppercase tracking-widest ring-1 ring-white/20">
-              <span className="size-1.5 rounded-full bg-white/80" />
-              {ribbonText}
-            </span>
-            <div className="mr-1">
-              <div className="text-xs/4 opacity-90">{ribbonText}</div>
-              <div className="text-sm font-semibold -mt-0.5">{headline}</div>
-            </div>
-          </div>
-          <MagneticCTA href={mailto} size="sm">
-            <GraduationCap className="h-4 w-4" />
-            {ctaLabel}
-          </MagneticCTA>
-          <button
-            className="btn btn-ghost btn-xs text-white/90 ml-2"
-            onClick={() => setShow(false)}
-            aria-label="Cerrar aviso"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </Shell>
-      </div>
-    );
-  };
-
+  /* ============== Banner (móvil) ============== */
   const Banner = () => (
     <div className="md:hidden mx-auto max-w-7xl px-6">
       <motion.div
-        initial={prefersReduced ? undefined : { y: -20, opacity: 0 }}
+        initial={prefersReduced ? undefined : { y: -18, opacity: 0 }}
         animate={prefersReduced ? undefined : { y: 0, opacity: 1 }}
       >
-        <Shell className="mt-3 flex items-center gap-3 px-4 py-3">
-          <GraduationCap className="h-5 w-5 flex-none" />
-          <p className="text-sm font-medium flex-1 text-white/95">
-            {subcopy}
-          </p>
+        <div
+          role="status" aria-live="polite"
+          className="relative mt-3 flex items-center gap-3 rounded-2xl px-4 py-3 text-white ring-1 ring-white/15 shadow-2xl overflow-hidden"
+          style={{ backgroundImage: `linear-gradient(135deg, ${gradient.from}, ${gradient.via}, ${gradient.to})` }}
+        >
+          {/* auroras + sheen */}
+          {!prefersReduced && (
+            <>
+              <motion.div className="absolute -top-16 -left-16 h-56 w-56 rounded-full blur-3xl opacity-25 bg-white"
+                animate={{ x: [0, 8, -6, 0], y: [0, -6, 10, 0] }}
+                transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }} />
+              <motion.div className="absolute -bottom-16 -right-16 h-48 w-48 rounded-full blur-3xl opacity-15 bg-white"
+                animate={{ x: [0, -8, 6, 0], y: [0, 10, -8, 0] }}
+                transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }} />
+              <motion.div
+                className="absolute top-0 h-full w-1/3 rotate-12"
+                initial={{ x: "-120%" }}
+                animate={{ x: "120%" }}
+                transition={{ duration: 2.4, ease: "easeInOut", repeat: Infinity, repeatDelay: 3 }}
+                style={{ background: "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.28) 50%, rgba(255,255,255,0) 100%)", filter: "blur(6px)" }}
+                aria-hidden
+              />
+              <Particles n={12} />
+            </>
+          )}
+
+          {/* logo chip (blanco) + ribbon */}
+          <span className="inline-flex items-center gap-2 rounded-md bg-white/12 px-2.5 py-1 text-[11px] uppercase tracking-widest ring-1 ring-white/20">
+            <span className="inline-flex items-center justify-center bg-white rounded-[6px] p-1 ring-1 ring-white/60">
+              <img src={logoUrl} alt="Logo Anáhuac" className="h-4 w-auto object-contain" />
+            </span>
+            {ribbonText}
+          </span>
+
+          <div className="ml-2 mr-auto">
+            <div className="text-xs/4 opacity-90">Beneficio</div>
+            <div className="text-sm font-semibold -mt-0.5">{headline}</div>
+          </div>
+
           <MagneticCTA href={mailto} size="sm">
-            <GraduationCap className="h-4 w-4" />
-            {ctaLabel}
+            <GraduationCap className="h-4 w-4" /> {ctaLabel}
           </MagneticCTA>
-          <button
-            className="btn btn-ghost btn-sm text-white/90"
-            onClick={() => setShow(false)}
-            aria-label="Cerrar aviso"
-          >
+          <button className="btn btn-ghost btn-sm text-white/90" onClick={() => setShow(false)} aria-label="Cerrar aviso">
             <X className="h-4 w-4" />
           </button>
-        </Shell>
+        </div>
       </motion.div>
     </div>
   );
 
-  // BONUS: Modal precioso (opcional)
-  const [openModal, setOpenModal] = useState(false);
-  useEffect(() => {
-    // abre modal a los 2s en desktop si variant === "modal"
-    if (variant !== "modal" || prefersReduced) return;
-    const t = setTimeout(() => setOpenModal(true), 1200);
-    return () => clearTimeout(t);
-  }, [variant, prefersReduced]);
+  /* ============== Ticket (desktop) — sin perforaciones ============== */
+  const Ticket = () => {
+    const ref = useRef(null);
 
-  const Modal = () =>
-    !openModal ? null : (
-      <div className="fixed inset-0 z-[60] grid place-items-center p-6">
-        <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setOpenModal(false)} />
+    // parallax leve según cursor
+    useEffect(() => {
+      if (prefersReduced) return;
+      const el = ref.current; if (!el) return;
+      const onMove = (e) => {
+        const r = el.getBoundingClientRect();
+        const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
+        const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
+        el.style.transform = `translateZ(0) rotateX(${dy * -4}deg) rotateY(${dx * 6}deg)`;
+      };
+      const reset = () => { el.style.transform = "rotateX(0deg) rotateY(0deg)"; };
+      el.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerleave", reset);
+      return () => { el.removeEventListener("pointermove", onMove); el.removeEventListener("pointerleave", reset); };
+    }, [prefersReduced]);
+
+    return (
+      <div className="absolute right-4 top-4 z-40">
         <motion.div
-          initial={{ y: 18, opacity: 0, scale: 0.98 }}
-          animate={{ y: 0, opacity: 1, scale: 1 }}
-          transition={{ duration: 0.4, ease: "easeOut" }}
-          className="relative w-full max-w-lg"
+          ref={ref}
+          initial={prefersReduced ? undefined : { y: -18, opacity: 0, rotate: -3 }}
+          animate={prefersReduced ? undefined : { y: 0, opacity: 1, rotate: 0 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          className="relative isolate flex items-center gap-3 rounded-full px-4 py-3 text-white ring-1 ring-white/15 shadow-2xl overflow-hidden"
+          style={{ backgroundImage: `linear-gradient(135deg, ${gradient.from}, ${gradient.via}, ${gradient.to})` }}
+          role="status"
+          aria-live="polite"
         >
-          <Shell className="px-6 py-6">
-            <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-white/20 p-2 ring-1 ring-white/30">
-                <GraduationCap className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold leading-tight">{headline}</h3>
-                <p className="text-sm text-white/90">{subcopy}</p>
-              </div>
-              <button
-                className="btn btn-ghost btn-sm text-white/90 ml-auto"
-                onClick={() => setOpenModal(false)}
-                aria-label="Cerrar"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="mt-5 flex items-center gap-3">
-              <MagneticCTA href={mailto} size="md">
-                <GraduationCap className="h-4 w-4" />
-                {ctaLabel}
-              </MagneticCTA>
-              <button
-                className="btn btn-ghost btn-md text-white/90"
-                onClick={() => setOpenModal(false)}
-              >
-                Después
-              </button>
-            </div>
-          </Shell>
+          {/* auroras + sheen + partículas */}
+          {!prefersReduced && (
+            <>
+              <motion.div className="absolute -top-20 -left-24 h-64 w-64 rounded-full blur-3xl opacity-20 bg-white"
+                animate={{ x: [0, 12, -8, 0], y: [0, -8, 12, 0] }}
+                transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }} />
+              <motion.div className="absolute -bottom-20 -right-24 h-56 w-56 rounded-full blur-3xl opacity-15 bg-white"
+                animate={{ x: [0, -10, 8, 0], y: [0, 12, -10, 0] }}
+                transition={{ duration: 13, repeat: Infinity, ease: "easeInOut" }} />
+              <motion.div
+                className="absolute top-0 h-full w-1/3 rotate-12"
+                initial={{ x: "-120%" }}
+                animate={{ x: "120%" }}
+                transition={{ duration: 2.4, ease: "easeInOut", repeat: Infinity, repeatDelay: 3 }}
+                style={{ background: "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.28) 50%, rgba(255,255,255,0) 100%)", filter: "blur(8px)" }}
+                aria-hidden
+              />
+              <Particles n={18} />
+            </>
+          )}
+
+          {/* chip de logo con fondo blanco (sin texto 'Anáhuac') */}
+          <span className="inline-flex items-center gap-2 rounded-md bg-white/12 px-2.5 py-1 ring-1 ring-white/20">
+            <span className="inline-flex items-center justify-center bg-white rounded-[6px] p-1 ring-1 ring-white/60">
+              <img src={logoUrl} alt="Logo Anáhuac" className="h-4 w-auto object-contain" />
+            </span>
+            <span className="text-[11px] uppercase tracking-widest">{ribbonText}</span>
+          </span>
+
+          {/* copy */}
+          <div className="ml-2 mr-2">
+            <div className="text-xs/4 opacity-90">Beneficio</div>
+            <div className="text-sm font-semibold -mt-0.5">{headline}</div>
+          </div>
+
+          {/* divider punteado sutil */}
+          <div className="h-7 w-px border-l border-dashed border-white/70 opacity-80" aria-hidden />
+
+          {/* CTA */}
+          <MagneticCTA href={mailto} size="sm">
+            <GraduationCap className="h-4 w-4" /> {ctaLabel}
+          </MagneticCTA>
+
+          {/* cerrar */}
+          <button
+            className="btn btn-ghost btn-xs text-white/90 ml-1"
+            onClick={() => setShow(false)}
+            aria-label="Cerrar aviso"
+            title="Cerrar"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </motion.div>
       </div>
     );
+  };
 
-  /* ==============================
-   * Render
-   * ============================== */
+  /* ============== Render ============== */
   return (
     <>
       {(variant === "both" || variant === "banner") && <Banner />}
       {(variant === "both" || variant === "ticket") && (
-        <motion.div
-          initial={prefersReduced ? undefined : { y: -20, opacity: 0, rotate: -4 }}
-          animate={prefersReduced ? undefined : { y: 0, opacity: 1, rotate: 0 }}
-          className="pointer-events-auto hidden md:block"
-          role="status"
-          aria-live="polite"
-        >
-          <Ticket />
-        </motion.div>
+        <div className="hidden md:block"><Ticket /></div>
       )}
-      {variant === "modal" && <Modal />}
     </>
   );
 }
