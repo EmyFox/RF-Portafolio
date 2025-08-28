@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { GraduationCap, X } from "lucide-react";
+import { X } from "lucide-react";
 
 /**
  * PromoAnahuac — Brand-first, sin perforaciones (clean pill)
@@ -41,31 +41,8 @@ export default function PromoAnahuac({
   const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}`;
 
   /* ============== FX helpers ============== */
-  const Particles = ({ n = 16 }) => {
-    if (prefersReduced) return null;
-    const pts = useMemo(
-      () => Array.from({ length: n }, (_, i) => ({
-        id: i,
-        left: 8 + Math.random() * 92,
-        top: 15 + Math.random() * 70,
-        size: 2 + Math.random() * 2,
-        drift: 5 + Math.random() * 8,
-        delay: Math.random() * 1.5,
-        opacity: 0.2 + Math.random() * 0.35,
-      })),
-      [n]
-    );
-    return pts.map(p => (
-      <motion.span
-        key={p.id}
-        className="absolute rounded-full bg-white"
-        style={{ left: `${p.left}%`, top: `${p.top}%`, width: p.size, height: p.size, opacity: p.opacity }}
-        animate={{ y: [0, -p.drift, 0] }}
-        transition={{ duration: 3.4 + Math.random(), repeat: Infinity, ease: "easeInOut", delay: p.delay }}
-        aria-hidden
-      />
-    ));
-  };
+  // HUD removed: Particles/auroras disabled per request
+  const Particles = () => null;
 
   const MagneticCTA = ({ href, children, size = "sm" }) => {
     const ref = useRef(null);
@@ -100,25 +77,7 @@ export default function PromoAnahuac({
           style={{ backgroundImage: `linear-gradient(135deg, ${gradient.from}, ${gradient.via}, ${gradient.to})` }}
         >
           {/* auroras + sheen */}
-          {!prefersReduced && (
-            <>
-              <motion.div className="absolute -top-16 -left-16 h-56 w-56 rounded-full blur-3xl opacity-25 bg-white"
-                animate={{ x: [0, 8, -6, 0], y: [0, -6, 10, 0] }}
-                transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }} />
-              <motion.div className="absolute -bottom-16 -right-16 h-48 w-48 rounded-full blur-3xl opacity-15 bg-white"
-                animate={{ x: [0, -8, 6, 0], y: [0, 10, -8, 0] }}
-                transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }} />
-              <motion.div
-                className="absolute top-0 h-full w-1/3 rotate-12"
-                initial={{ x: "-120%" }}
-                animate={{ x: "120%" }}
-                transition={{ duration: 2.4, ease: "easeInOut", repeat: Infinity, repeatDelay: 3 }}
-                style={{ background: "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.28) 50%, rgba(255,255,255,0) 100%)", filter: "blur(6px)" }}
-                aria-hidden
-              />
-              <Particles n={12} />
-            </>
-          )}
+          {/* HUD removed */}
 
           {/* logo chip (blanco) + ribbon */}
           <span className="inline-flex items-center gap-2 rounded-md bg-white/12 px-2.5 py-1 text-[11px] uppercase tracking-widest ring-1 ring-white/20">
@@ -133,9 +92,7 @@ export default function PromoAnahuac({
             <div className="text-sm font-semibold -mt-0.5">{headline}</div>
           </div>
 
-          <MagneticCTA href={mailto} size="sm">
-            <GraduationCap className="h-4 w-4" /> {ctaLabel}
-          </MagneticCTA>
+          {/* CTA removed per request */}
           <button className="btn btn-ghost btn-sm text-white/90" onClick={() => setShow(false)} aria-label="Cerrar aviso">
             <X className="h-4 w-4" />
           </button>
@@ -177,25 +134,7 @@ export default function PromoAnahuac({
           aria-live="polite"
         >
           {/* auroras + sheen + partículas */}
-          {!prefersReduced && (
-            <>
-              <motion.div className="absolute -top-20 -left-24 h-64 w-64 rounded-full blur-3xl opacity-20 bg-white"
-                animate={{ x: [0, 12, -8, 0], y: [0, -8, 12, 0] }}
-                transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }} />
-              <motion.div className="absolute -bottom-20 -right-24 h-56 w-56 rounded-full blur-3xl opacity-15 bg-white"
-                animate={{ x: [0, -10, 8, 0], y: [0, 12, -10, 0] }}
-                transition={{ duration: 13, repeat: Infinity, ease: "easeInOut" }} />
-              <motion.div
-                className="absolute top-0 h-full w-1/3 rotate-12"
-                initial={{ x: "-120%" }}
-                animate={{ x: "120%" }}
-                transition={{ duration: 2.4, ease: "easeInOut", repeat: Infinity, repeatDelay: 3 }}
-                style={{ background: "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.28) 50%, rgba(255,255,255,0) 100%)", filter: "blur(8px)" }}
-                aria-hidden
-              />
-              <Particles n={18} />
-            </>
-          )}
+          {/* HUD removed */}
 
           {/* chip de logo con fondo blanco (sin texto 'Anáhuac') */}
           <span className="inline-flex items-center gap-2 rounded-md bg-white/12 px-2.5 py-1 ring-1 ring-white/20">
@@ -214,10 +153,7 @@ export default function PromoAnahuac({
           {/* divider punteado sutil */}
           <div className="h-7 w-px border-l border-dashed border-white/70 opacity-80" aria-hidden />
 
-          {/* CTA */}
-          <MagneticCTA href={mailto} size="sm">
-            <GraduationCap className="h-4 w-4" /> {ctaLabel}
-          </MagneticCTA>
+          {/* CTA removed per request */}
 
           {/* cerrar */}
           <button

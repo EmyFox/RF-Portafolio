@@ -12,7 +12,7 @@
 @layer base {
   /* Usa los tokens de daisyUI: base-100 / base-content */
   body {
-    @apply bg-base-100 text-base-content;
+  @apply bg-base-100 text-base-content overflow-x-hidden;
   }
 }
 
