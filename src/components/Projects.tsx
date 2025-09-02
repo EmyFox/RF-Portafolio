@@ -10,6 +10,7 @@ import {
   FileText,
   Filter,
 } from "lucide-react";
+// Nutri demo will be loaded on demand to avoid build-time errors when optional deps (recharts) are missing.
 
 /* ======================= DATA ======================= */
 const PROJECTS = [
@@ -87,12 +88,13 @@ const PROJECTS = [
 const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.06 } } };
 const item = { hidden: { y: 10, opacity: 0 }, show: { y: 0, opacity: 1, transition: { duration: 0.45, ease: "easeOut" } } };
 
-function StatusBadge({ status }) {
+function StatusBadge({ status }: { status: string }) {
   const map = { Producción: "badge-success", Beta: "badge-warning", "En desarrollo": "badge-info" };
-  return <span className={`badge ${map[status] || "badge-ghost"} badge-sm shrink-0`}>{status}</span>;
+  const cls = (map as any)[status] || "badge-ghost";
+  return <span className={`badge ${cls} badge-sm shrink-0`}>{status}</span>;
 }
 
-function MetricCell({ k, v }) {
+function MetricCell({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex flex-col justify-center gap-1 p-3">
       <div className="text-xs rf-subtle">{k}</div>
@@ -101,8 +103,8 @@ function MetricCell({ k, v }) {
   );
 }
 
-function useDebouncedValue(value, delay = 400) {
-  const [debounced, setDebounced] = useState(value);
+function useDebouncedValue<T>(value: T, delay = 400) {
+  const [debounced, setDebounced] = useState<T>(value);
   useEffect(() => {
     const id = setTimeout(() => setDebounced(value), delay);
     return () => clearTimeout(id);
@@ -110,7 +112,7 @@ function useDebouncedValue(value, delay = 400) {
   return debounced;
 }
 
-function ProjectCard({ p, reducedMotion, onKeyOpen, highlighted }) {
+function ProjectCard({ p, reducedMotion, onKeyOpen, onDemoClick, highlighted }: any) {
   return (
     <motion.article
       layout
@@ -188,7 +190,7 @@ function ProjectCard({ p, reducedMotion, onKeyOpen, highlighted }) {
 
             {/* Tags */}
             <div className="flex flex-wrap gap-2">
-              {p.tags.map((t) => (
+              {p.tags.map((t: string) => (
                 <span
                   key={t}
                   className="inline-flex items-center gap-1 rounded-full border border-base-300/70 dark:border-white/10 bg-base-100/60 px-2.5 py-1 text-xs rf-muted"
@@ -202,7 +204,7 @@ function ProjectCard({ p, reducedMotion, onKeyOpen, highlighted }) {
             {/* Metrics */}
             <div className="rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/40">
               <div className="grid grid-cols-2 divide-x divide-base-300/60 dark:divide-white/10">
-                {p.metrics.map((m) => (
+                {p.metrics.map((m: any) => (
                   <MetricCell key={m.k} k={m.k} v={m.v} />
                 ))}
               </div>
@@ -210,9 +212,15 @@ function ProjectCard({ p, reducedMotion, onKeyOpen, highlighted }) {
 
             {/* Actions */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <a href={p.links.demo} className="btn btn-primary btn-sm gap-2" aria-label={`Demo de ${p.title}`}>
-                <ExternalLink className="h-4 w-4" /> Demo
-              </a>
+              {["nutrition","inventory"].includes(p.key) ? (
+                <button onClick={() => onDemoClick ? onDemoClick(p) : null} className="btn btn-primary btn-sm gap-2" aria-label={`Demo de ${p.title}`}>
+                  <ExternalLink className="h-4 w-4" /> Demo
+                </button>
+              ) : (
+                <a href={p.links.demo} className="btn btn-primary btn-sm gap-2" aria-label={`Demo de ${p.title}`}>
+                  <ExternalLink className="h-4 w-4" /> Demo
+                </a>
+              )}
               <a href={p.links.case} className="btn btn-ghost btn-sm gap-2" aria-label={`Case study de ${p.title}`}>
                 <FileText className="h-4 w-4" /> Case study
               </a>
@@ -227,16 +235,33 @@ function ProjectCard({ p, reducedMotion, onKeyOpen, highlighted }) {
   );
 }
 
+class DemoErrorBoundary extends React.Component<Record<string, unknown>, { hasError: boolean; error: any }> {
+  constructor(props: Record<string, unknown>) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(err: any) { return { hasError: true, error: err }; }
+  componentDidCatch(err: any) { console.error('Demo render error', err); }
+  render() {
+    if (this.state.hasError) return <div className="p-6 text-center text-error">Error al renderizar el demo.</div>;
+    return (this.props as any).children;
+  }
+}
+
 
 /* ======================= PAGE ======================= */
 export default function Projects() {
   const reducedMotion = useReducedMotion();
+  const [demoMode, setDemoMode] = useState<string | null>(null);
+  const [DemoComponent, setDemoComponent] = useState<React.ComponentType<any> | null>(null);
+  const [demoError, setDemoError] = useState<string | null>(null);
+  const [demoLoading, setDemoLoading] = useState<boolean>(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Todas");
   const [sort, setSort] = useState("relevance");
   const [layout, setLayout] = useState("grid");
-  const [activeTags, setActiveTags] = useState(new Set());
-  const [highlight, setHighlight] = useState(null);
+  const [activeTags, setActiveTags] = useState<Set<string>>(new Set());
+  const [highlight, setHighlight] = useState<string | null>(null);
 
   const debouncedQuery = useDebouncedValue(query, 350);
 
@@ -268,6 +293,42 @@ export default function Projects() {
     } catch {}
   }, []);
 
+  const loadNutritionDemo = useCallback(async () => {
+    setDemoError(null);
+    setDemoLoading(true);
+    try {
+      // dynamic import executed only on user action — if it fails (missing deps), we catch and show instructions
+      // @ts-ignore: optional runtime module, may not have types in this repo
+      const mod = await import("./NutriPanelPro.jsx");
+      const Comp = mod.default || mod;
+      // store the component constructor and switch mode
+      setDemoComponent(() => (typeof Comp === "function" ? Comp : null));
+      setDemoMode('nutrition');
+    } catch (err: any) {
+      console.error("Failed loading NutriPanelPro demo:", err);
+      setDemoError("Falta la dependencia 'recharts'. Instala con: npm install recharts --save");
+    } finally {
+      setDemoLoading(false);
+    }
+  }, []);
+
+  const loadInventoryDemo = useCallback(async () => {
+    setDemoError(null);
+    setDemoLoading(true);
+    try {
+      // @ts-ignore: runtime-only module
+      const mod = await import("./InventoryManagerPro.jsx");
+      const Comp = mod.default || mod;
+      setDemoComponent(() => (typeof Comp === "function" ? Comp : null));
+      setDemoMode('inventory');
+    } catch (err: any) {
+      console.error("Failed loading InventoryManagerPro demo:", err);
+      setDemoError("No se pudo cargar el demo de inventarios.");
+    } finally {
+      setDemoLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     try {
       const params = new URLSearchParams();
@@ -289,7 +350,7 @@ export default function Projects() {
     return () => clearTimeout(id);
   }, [highlight]);
 
-  const toggleTag = (tag) => {
+  const toggleTag = (tag: string) => {
     setActiveTags((prev) => {
       const next = new Set(prev);
       next.has(tag) ? next.delete(tag) : next.add(tag);
@@ -307,14 +368,14 @@ export default function Projects() {
     }
 
     if (sort === "status") {
-      const order = { Producción: 0, Beta: 1, "En desarrollo": 2 };
-      list = [...list].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
+      const order: Record<string, number> = { Producción: 0, Beta: 1, "En desarrollo": 2 };
+      list = [...list].sort((a, b) => (order[a.status as string] ?? 9) - (order[b.status as string] ?? 9));
     }
     if (sort === "az") list = [...list].sort((a, b) => a.title.localeCompare(b.title));
     return list;
   }, [category, debouncedQuery, sort, activeTags]);
 
-  const onKeyOpen = useCallback((e, url) => {
+  const onKeyOpen = useCallback((e: any, url?: string) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       if (url) window.location.assign(url);
@@ -388,11 +449,55 @@ export default function Projects() {
         </div>
 
         {/* LAYOUT */}
-        {layout === "grid" ? (
+        {demoMode === 'nutrition' ? (
+          <div className="mb-8">
+            <div className="mb-4 flex items-center gap-2">
+              <button className="btn btn-ghost btn-sm" onClick={() => { setDemoMode(null); setDemoComponent(null); setDemoError(null); }}>← Volver</button>
+              <h3 className="text-lg font-semibold">Demo: App Nutrición</h3>
+            </div>
+            <div className="rounded-lg border border-base-300 bg-base-100 p-4">
+              {demoLoading ? (
+                <div className="p-8 text-center">Cargando demo…</div>
+              ) : demoError ? (
+                <div className="p-6 text-sm text-center text-error">{demoError}</div>
+              ) : DemoComponent ? (
+                <div className="rounded-lg overflow-hidden">
+                  <DemoErrorBoundary>
+                    <DemoComponent />
+                  </DemoErrorBoundary>
+                </div>
+              ) : (
+                <div className="p-6 text-center rf-subtle">Presiona Demo para cargar la aplicación de nutrición.</div>
+              )}
+            </div>
+          </div>
+        ) : demoMode === 'inventory' ? (
+          <div className="mb-8">
+            <div className="mb-4 flex items-center gap-2">
+              <button className="btn btn-ghost btn-sm" onClick={() => { setDemoMode(null); setDemoComponent(null); setDemoError(null); }}>← Volver</button>
+              <h3 className="text-lg font-semibold">Demo: Gestión de Inventarios</h3>
+            </div>
+            <div className="rounded-lg border border-base-300 bg-base-100 p-4">
+              {demoLoading ? (
+                <div className="p-8 text-center">Cargando demo…</div>
+              ) : demoError ? (
+                <div className="p-6 text-sm text-center text-error">{demoError}</div>
+              ) : DemoComponent ? (
+                <div className="rounded-lg overflow-hidden">
+                  <DemoErrorBoundary>
+                    <DemoComponent />
+                  </DemoErrorBoundary>
+                </div>
+              ) : (
+                <div className="p-6 text-center rf-subtle">Presiona Demo para cargar la aplicación de inventarios.</div>
+              )}
+            </div>
+          </div>
+  ) : layout === "grid" ? (
           <motion.div variants={container} initial="hidden" animate="show" role="list" className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
             <AnimatePresence>
               {filtered.map((p) => (
-                <ProjectCard key={p.key} p={p} reducedMotion={reducedMotion} onKeyOpen={onKeyOpen} highlighted={highlight === p.key} />
+  <ProjectCard key={p.key} p={p} reducedMotion={reducedMotion} onKeyOpen={onKeyOpen} onDemoClick={(proj: any) => { if (proj.key === 'nutrition') loadNutritionDemo(); if (proj.key === 'inventory') loadInventoryDemo(); }} highlighted={highlight === p.key} />
               ))}
             </AnimatePresence>
           </motion.div>
@@ -401,12 +506,12 @@ export default function Projects() {
             <AnimatePresence>
               {filtered.map((p) => (
                 <div key={p.key} className="mb-8 break-inside-avoid">
-                  <ProjectCard p={p} reducedMotion={reducedMotion} onKeyOpen={onKeyOpen} highlighted={highlight === p.key} />
+  <ProjectCard p={p} reducedMotion={reducedMotion} onKeyOpen={onKeyOpen} onDemoClick={(proj: any) => { if (proj.key === 'nutrition') loadNutritionDemo(); if (proj.key === 'inventory') loadInventoryDemo(); }} highlighted={highlight === p.key} />
                 </div>
               ))}
             </AnimatePresence>
           </motion.div>
-        )}
+  )}
       </div>
     </section>
   );

@@ -1,10 +1,6 @@
-import React, {
-  useMemo, useState, useEffect, useRef, useImperativeHandle
-} from "react";
-import {
-  motion, AnimatePresence, useReducedMotion, useMotionValue
-} from "framer-motion";
-import { LayoutGrid } from "lucide-react";
+import React, { useMemo, useState, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
+import { motion, AnimatePresence, useReducedMotion, useMotionValue, useSpring } from "framer-motion";
+import { LayoutGrid, Sparkles } from "lucide-react";
 import SocialPhone from "./TelefonoRedSocial";
 
 /* ========================= Helpers visuales ========================= */
@@ -22,8 +18,16 @@ function Sparkline({ data = [], stroke = 2, className = "text-primary" }) {
   const [lx, ly] = pts[pts.length - 1] ?? [0, h];
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-9" preserveAspectRatio="none" aria-hidden>
+      <defs>
+        <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
       <path d={`M0 ${h - 1}H${w}`} className="stroke-base-300/70 dark:stroke-white/10" strokeWidth="1" />
       <path d={d} className={`${className} stroke-current`} fill="none" strokeWidth={stroke} strokeLinecap="round" />
+      {/* Relleno sutil para más "vida" sin peso */}
+      <path d={`${d} L ${w},${h} L 0,${h} Z`} fill="url(#sparkFill)" />
       <g className={`${className} fill-current`}>
         <circle cx={lx} cy={ly} r="2.5" opacity="0.95" />
         <circle cx={lx} cy={ly} r="7" opacity="0.18" />
@@ -39,6 +43,14 @@ function Donut({ value = 99.9, size = 88, stroke = 8, bar = "text-success" }) {
   const off = c * (1 - v / 100);
   return (
     <div className="relative inline-grid place-items-center" style={{ width: size, height: size }}>
+      {/* Halo animado muy ligero */}
+      <motion.div
+        className="absolute rounded-full blur-[10px] opacity-40"
+        style={{ width: size - 6, height: size - 6, background: "conic-gradient(var(--tw-gradient-stops))" }}
+        initial={{ rotate: 0, opacity: 0.3 }}
+        animate={{ rotate: 360, opacity: 0.4 }}
+        transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
+      />
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Uptime ${value}%`}>
         <circle cx={size/2} cy={size/2} r={r} className="stroke-base-300/70 dark:stroke-white/10" strokeWidth={stroke} fill="none"/>
         <motion.circle
@@ -60,35 +72,48 @@ function Donut({ value = 99.9, size = 88, stroke = 8, bar = "text-success" }) {
   );
 }
 
-/* Tilt 3D suave */
+/* Tilt 3D suave con resortes + rAF (corrige jitter) */
 function ParallaxCard({ children, className = "", maxTilt = 10 }) {
   const prefersReduced = useReducedMotion();
   const ref = useRef(null);
   const rx = useMotionValue(0);
   const ry = useMotionValue(0);
+  const srx = useSpring(rx, { stiffness: 180, damping: 16, mass: 0.2 });
+  const sry = useSpring(ry, { stiffness: 180, damping: 16, mass: 0.2 });
+  const ticking = useRef(false);
+
   useEffect(() => {
     if (prefersReduced) return;
     const el = ref.current;
     if (!el) return;
+
     const onMove = (e) => {
-      const r = el.getBoundingClientRect();
-      const px = (e.clientX - r.left) / r.width;
-      const py = (e.clientY - r.top) / r.height;
-      rx.set((py - 0.5) * -2 * maxTilt);
-      ry.set((px - 0.5) * 2 * maxTilt);
+      if (e.pointerType && e.pointerType !== "mouse") return; // evita tilt en touch
+      if (ticking.current) return;
+      ticking.current = true;
+      requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        rx.set((py - 0.5) * -2 * maxTilt);
+        ry.set((px - 0.5) * 2 * maxTilt);
+        ticking.current = false;
+      });
     };
     const onLeave = () => { rx.set(0); ry.set(0); };
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerleave", onLeave);
+
+    el.addEventListener("pointermove", onMove, { passive: true });
+    el.addEventListener("pointerleave", onLeave, { passive: true });
     return () => {
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerleave", onLeave);
     };
   }, [prefersReduced, maxTilt, rx, ry]);
+
   return (
     <motion.div
       ref={ref}
-      style={prefersReduced ? undefined : { rotateX: rx, rotateY: ry, transformStyle: "preserve-3d" }}
+      style={prefersReduced ? undefined : { rotateX: srx, rotateY: sry, transformStyle: "preserve-3d", willChange: "transform" }}
       className={className}
       whileHover={prefersReduced ? undefined : { y: -2 }}
       transition={{ type: "spring", stiffness: 140, damping: 18 }}
@@ -100,16 +125,14 @@ function ParallaxCard({ children, className = "", maxTilt = 10 }) {
 
 function ShimmerLine() {
   return (
-    <motion.div
-      className="absolute inset-x-0 top-0 h-0.5"
-      style={{ backgroundImage: "linear-gradient(90deg, rgba(0,0,0,0), var(--tw-gradient-stops), rgba(0,0,0,0))" }}
-      initial={{ backgroundPosition: "0% 50%" }}
-      animate={{ backgroundPosition: ["0% 50%", "100% 50%"] }}
-      transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-      aria-hidden
-    >
-      <div className="h-full w-full bg-gradient-to-r from-primary/50 via-secondary/50 to-accent/50" />
-    </motion.div>
+    <div className="absolute inset-x-0 top-0 h-0.5 overflow-hidden" aria-hidden>
+      <motion.div
+        className="h-full w-[200%] bg-gradient-to-r from-transparent via-primary/50 to-transparent"
+        initial={{ x: "-50%" }}
+        animate={{ x: "0%" }}
+        transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+      />
+    </div>
   );
 }
 
@@ -118,8 +141,8 @@ function KpiCard({ title, value, delta, deltaLabel, children, delay = 0 }) {
     <motion.div
       initial={{ y: 6, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ delay }}
-      className="rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/90 p-3 shadow-sm"
+      transition={{ delay, duration: 0.28, ease: "easeOut" }}
+      className="rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/90 p-3 shadow-sm hover:shadow-md transition-shadow will-change-transform"
     >
       <div className="text-[10px] rf-subtle">{title}</div>
       <div className="mt-1 text-lg font-bold">{value}</div>
@@ -170,6 +193,7 @@ const Toast = ({ children }) => (
     exit={{ y: -12, opacity: 0 }}
     transition={{ type: "spring", stiffness: 260, damping: 22 }}
     className="pointer-events-none absolute left-1/2 top-6 z-50 -translate-x-1/2 rounded-full bg-base-100/95 px-3 py-1.5 text-xs shadow-xl ring-1 ring-base-300/70 dark:ring-white/10"
+    aria-live="polite"
   >
     {children}
   </motion.div>
@@ -200,32 +224,22 @@ function Finger({ show, path, tapSignal = 0 }) {
     <motion.div
       className="pointer-events-none absolute z-50"
       initial={false}
-      animate={{
-        left: path ? path.x.map((v) => `${v}%`) : ["50%"],
-        top:  path ? path.y.map((v) => `${v}%`) : ["50%"],
-        opacity: show ? 1 : 0, scale: show ? 1 : 0.9
-      }}
+      animate={{ left: path ? path.x.map((v) => `${v}%`) : ["50%"], top: path ? path.y.map((v) => `${v}%`) : ["50%"], opacity: show ? 1 : 0, scale: show ? 1 : 0.9 }}
       transition={{ duration: path?.dur ?? 0.45, ease: "easeInOut" }}
-      style={{ width: 0, height: 0 }}
+      style={{ width: 0, height: 0, willChange: "transform, opacity" }}
     >
       <div className="relative h-8 w-8 -translate-x-1/2 -translate-y-1/2">
         <div className="h-8 w-8 rounded-full bg-white/95 ring-2 ring-primary/80 shadow-xl" />
         {ripples.map((k) => (
-          <motion.span
-            key={k}
-            className="pointer-events-none absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-primary/60"
-            initial={{ scale: 0.6, opacity: 0.8 }}
-            animate={{ scale: 1.7, opacity: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-          />
+          <motion.span key={k} className="pointer-events-none absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-primary/60" initial={{ scale: 0.6, opacity: 0.8 }} animate={{ scale: 1.7, opacity: 0 }} transition={{ duration: 0.6, ease: "easeOut" }} />
         ))}
       </div>
     </motion.div>
   );
 }
 
-/* ========================= AppPanel (con CINEMÁTICA) ========================= */
-const AppPanel = React.forwardRef(function AppPanel(props, ref) {
+/* ========================= AppPanel (con CINEMÁTICA mejorada) ========================= */
+const AppPanel = forwardRef(function AppPanel(_props, ref) {
   const prefersReduced = useReducedMotion();
   const dau = useMemo(() => [32, 36, 34, 38, 42, 41, 45, 47, 44, 49, 53, 58], []);
   const ret = useMemo(() => [24, 25, 26, 27, 26, 28, 29, 30, 31, 32, 33, 35], []);
@@ -243,11 +257,16 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
   const windowRef = useRef(null);
   const optionsBtnRef = useRef(null);
   const menuItemRefs = useRef([]); // 0: Resaltar, 1: Simular alerta, 2: Optimizar
-  const { containerRef, btnRefs, slider } = useFluidTabs(["Todos", "Nuevos", "Recurrentes"], segment);
+  const tabs = useMemo(() => ["Todos", "Nuevos", "Recurrentes"], []);
+  const { containerRef, btnRefs, slider } = useFluidTabs(tabs, segment);
 
-  // Espera de scan (resolver múltiple)
+  // Espera de scan (con timeout de seguridad para evitar bloqueos)
   const scanResolvers = useRef([]);
-  const awaitScan = () => new Promise((res) => scanResolvers.current.push(res));
+  const awaitScan = () => new Promise((res) => {
+    let resolved = false;
+    const safe = setTimeout(() => { if (!resolved) { resolved = true; res(); } }, 2600);
+    scanResolvers.current.push(() => { if (!resolved) { resolved = true; clearTimeout(safe); res(); } });
+  });
 
   // Posicionar dedo en centro de un elemento -> porcentajes relativos al windowRef
   const fingerPathToEl = (el, dur = 0.45) => {
@@ -265,62 +284,57 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
 
   /* -------- Cinemática declarativa -------- */
   const playRef = useRef(false);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
   const playCinematic = async () => {
     if (prefersReduced || playRef.current) return;
     playRef.current = true;
     try {
       // Intro hint
-      setHint("Explora segmentos y opciones"); await new Promise(r => setTimeout(r, 1100)); setHint(null);
+      setHint("Explora segmentos y opciones"); await sleep(1100); setHint(null);
 
       // Tabs: Nuevos -> Recurrentes
-      fingerPathToEl(btnRefs.current[1]); await new Promise(r => setTimeout(r, 520));
-      fingerTap(); setSegment("Nuevos"); await new Promise(r => setTimeout(r, 420));
-      fingerPathToEl(btnRefs.current[2]); await new Promise(r => setTimeout(r, 520));
-      fingerTap(); setSegment("Recurrentes"); await new Promise(r => setTimeout(r, 420));
+      fingerPathToEl(btnRefs.current[1]); await sleep(520);
+      fingerTap(); setSegment("Nuevos"); await sleep(420);
+      fingerPathToEl(btnRefs.current[2]); await sleep(520);
+      fingerTap(); setSegment("Recurrentes"); await sleep(420);
 
       // Abrir menú
-      fingerPathToEl(optionsBtnRef.current, .4); await new Promise(r => setTimeout(r, 420));
-      fingerTap(); setMenuOpen(true); await new Promise(r => setTimeout(r, 260));
+      fingerPathToEl(optionsBtnRef.current, .4); await sleep(420);
+      fingerTap(); setMenuOpen(true); await sleep(260);
 
       // Resaltar actividad (scan)
-      fingerPathToEl(menuItemRefs.current[0], .38); await new Promise(r => setTimeout(r, 380));
-      fingerTap();
-      // asegurar disparo de scan
-      if (scan) { setScan(false); await new Promise(r => setTimeout(r, 20)); }
-      setScan(true);
-      setToast("Analizando actividad…");
-
-      await awaitScan(); // espera sweep
+      fingerPathToEl(menuItemRefs.current[0], .38); await sleep(380);
+      fingerTap(); if (scan) { setScan(false); await sleep(20); }
+      setScan(true); setToast("Analizando actividad…");
+      await awaitScan(); // espera sweep (resuelve también por timeout de seguridad)
       setToast(null);
 
       // Simular alerta
-      fingerPathToEl(menuItemRefs.current[1], .36); await new Promise(r => setTimeout(r, 360));
+      fingerPathToEl(menuItemRefs.current[1], .36); await sleep(360);
       fingerTap(); setUptime(99.8);
-      setToast("⚠️ Uptime bajó a 99.8%"); await new Promise(r => setTimeout(r, 700));
+      setToast("⚠️ Uptime bajó a 99.8%"); await sleep(700);
 
       // Optimizar
-      fingerPathToEl(menuItemRefs.current[2], .36); await new Promise(r => setTimeout(r, 360));
-      fingerTap(); setUptime(100); setToast("✅ Optimización aplicada"); await new Promise(r => setTimeout(r, 800));
+      fingerPathToEl(menuItemRefs.current[2], .36); await sleep(360);
+      fingerTap(); setUptime(100); setToast("✅ Optimización aplicada"); await sleep(800);
 
       // Cerrar menú
-      fingerPathToEl(optionsBtnRef.current, .38); await new Promise(r => setTimeout(r, 380));
+      fingerPathToEl(optionsBtnRef.current, .38); await sleep(380);
       fingerTap(); setMenuOpen(false); setToast(null);
 
       // Salida
       setFinger((f) => ({ ...f, path: { x:[f.path.x.at(-1), 90], y:[f.path.y.at(-1), 12], dur:.6 } }));
-      await new Promise(r => setTimeout(r, 620));
+      await sleep(620);
       setFinger((f) => ({ ...f, show: false }));
     } finally {
-      await new Promise(r => setTimeout(r, 120));
+      await sleep(120);
       playRef.current = false;
     }
   };
 
   // Exponer API imperativa
-  useImperativeHandle(ref, () => ({
-    playCinematic,                    // corre la cinemática completa (auto-resuelve)
-    runTestAnimations: playCinematic, // compat
-  }));
+  useImperativeHandle(ref, () => ({ playCinematic, runTestAnimations: playCinematic }));
 
   /* -------- Auto “ambient” UI -------- */
   const prefers = prefersReduced;
@@ -329,7 +343,7 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
     if (prefers) return;
     if (ran.current) return;
     ran.current = true;
-    // ambiente: tickea segmentos/scan/uptime si NO está corriendo la cinemática
+    // ambiente: cambia tabs/scan/uptime si NO está corriendo la cinemática
     let i = 0;
     const id = setInterval(() => {
       if (playRef.current) return;
@@ -350,6 +364,7 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
 
   return (
     <ParallaxCard className="relative [perspective:900px]">
+      {/* Marco con borde luminoso sutil */}
       <div className="relative rounded-2xl p-[1px] bg-gradient-to-br from-base-content/10 via-transparent to-base-content/10 dark:from-white/10 dark:to-white/10">
         <div ref={windowRef} className="relative overflow-hidden rounded-2xl rf-window p-4">
           {/* HUD */}
@@ -357,6 +372,7 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
           <AnimatePresence>{hint && <Hint>{hint}</Hint>}</AnimatePresence>
           <Finger show={finger.show} path={finger.path} tapSignal={finger.tap} />
 
+          {/* Decor: shimmer y orbes */}
           <ShimmerLine />
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
             <motion.div
@@ -383,7 +399,7 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
             <div className="inline-flex items-center gap-2">
               <span className="relative inline-flex h-2.5 w-2.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-info/50" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-info" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-info shadow-[0_0_10px_rgba(56,189,248,.6)]" />
               </span>
               <span className="text-[11px] rf-subtle">Live</span>
             </div>
@@ -400,7 +416,7 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
             <motion.div
               initial={{ y: 6, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.18 }}
+              transition={{ delay: 0.18, duration: 0.28, ease: "easeOut" }}
               className="grid place-items-center rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/90 p-3 shadow-sm"
             >
               <Donut value={uptime} />
@@ -409,15 +425,9 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
 
           {/* Tabs */}
           <div className="mt-3 flex items-center justify-between gap-2">
-            <div
-              ref={containerRef}
-              className="relative inline-flex rounded-full bg-base-200/70 p-1 ring-1 ring-base-300/60 dark:ring-white/10"
-              role="tablist"
-              aria-label="Segmentos"
-            >
+            <div ref={containerRef} className="relative inline-flex rounded-full bg-base-200/70 p-1 ring-1 ring-base-300/60 dark:ring-white/10" role="tablist" aria-label="Segmentos">
               <motion.span
-                layout
-                className="absolute top-1 bottom-1 rounded-full bg-base-100 shadow-sm"
+                className="absolute top-1 bottom-1 rounded-full bg-base-100 shadow-sm will-change-transform"
                 initial={false}
                 animate={{ x: slider.x, width: slider.w }}
                 transition={{ type: "spring", stiffness: 260, damping: 26 }}
@@ -430,9 +440,7 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
                   role="tab"
                   aria-selected={segment === t}
                   onClick={() => setSegment(t)}
-                  className={`relative z-10 px-3 py-1.5 text-xs font-medium rounded-full ${
-                    segment === t ? "text-base-content" : "rf-subtle"
-                  }`}
+                  className={`relative z-10 px-3 py-1.5 text-xs font-medium rounded-full ${segment === t ? "text-base-content" : "rf-subtle"}`}
                 >
                   {t.toUpperCase()}
                 </button>
@@ -440,13 +448,7 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
             </div>
 
             <div className="relative">
-              <button
-                ref={optionsBtnRef}
-                onClick={() => setMenuOpen((v) => !v)}
-                className="btn btn-ghost btn-xs"
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-              >
+              <button ref={optionsBtnRef} onClick={() => setMenuOpen((v) => !v)} className="btn btn-ghost btn-xs" aria-haspopup="menu" aria-expanded={menuOpen}>
                 Opciones
               </button>
               <AnimatePresence>
@@ -456,7 +458,7 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -6, scale: 0.98 }}
                     transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="absolute right-0 z-20 mt-2 w-40 overflow-hidden rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/95 shadow-xl"
+                    className="absolute right-0 z-20 mt-2 w-40 overflow-hidden rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/95 shadow-xl backdrop-blur"
                     role="menu"
                   >
                     <ul className="menu menu-compact text-sm">
@@ -489,16 +491,16 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
               <div className={`badge badge-xs ${segment === "Recurrentes" ? "badge-primary" : "badge-ghost"}`}>{segment}</div>
             </div>
             <div role="img" aria-label="Tendencia de actividad" className="relative h-20">
-              <div className="flex h-full items-end gap-1.5">
+              <div className="flex h-full items-end gap-1.5 will-change-transform">
                 {Array.from({ length: 32 }).map((_, i) => {
                   const base = 22 + Math.abs(Math.sin(i * 0.42)) * 70;
                   const boost = segment === "Recurrentes" ? 10 : segment === "Nuevos" ? 4 : 0;
-                  const h = Math.min(100, base + boost);
+                  const hh = Math.min(100, base + boost);
                   return (
                     <motion.div
                       key={i}
-                      initial={{ height: `${h - 10}%` }}
-                      animate={{ height: `${h}%` }}
+                      initial={{ height: `${hh - 10}%` }}
+                      animate={{ height: `${hh}%` }}
                       transition={{ duration: 0.6, delay: i * 0.01, ease: "easeOut" }}
                       className="w-1.5 rounded-t bg-gradient-to-t from-primary/25 via-secondary/45 to-accent/70"
                       aria-hidden="true"
@@ -511,14 +513,13 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
                 {scan && (
                   <motion.div
                     key="scan"
-                    initial={{ x: "-20%" }}
-                    animate={{ x: ["-20%", "120%"] }}
+                    initial={{ x: "-20%", opacity: 0.6 }}
+                    animate={{ x: ["-20%", "120%"], opacity: [0.6, 0.8, 0.6] }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 2.2, ease: "easeInOut", repeat: 1 }}
+                    transition={{ duration: 2.2, ease: "easeInOut" }}
                     className="pointer-events-none absolute inset-y-0 w-24 bg-gradient-to-r from-transparent via-base-content/10 to-transparent dark:via-white/10 mix-blend-soft-light"
                     onAnimationComplete={() => {
                       setScan(false);
-                      // resolver a todos los que esperan el sweep
                       scanResolvers.current.forEach((fn) => fn());
                       scanResolvers.current = [];
                     }}
@@ -538,6 +539,11 @@ const AppPanel = React.forwardRef(function AppPanel(props, ref) {
               </span>
             ))}
           </div>
+
+          {/* Sello vistoso en esquina */}
+          <div className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-base-100/80 px-2 py-0.5 text-[10px] shadow ring-1 ring-base-300/60 dark:ring-white/10">
+            <Sparkles className="h-3.5 w-3.5 text-primary" /> HUD mejorada
+          </div>
         </div>
       </div>
     </ParallaxCard>
@@ -550,8 +556,8 @@ export default function AppWindow() {
   const [mode, setMode] = useState("social"); // inicia con la red social
   const appPanelRef = useRef(null);
 
-  // Duraciones visibles de cada escena
-  const DUR = { social: 9000, app: 7000 }; // la app dura más para ver la cinemática
+  // Duraciones visibles de cada escena (ligero ajuste)
+  const DUR = { social: 9000, app: 7200 };
 
   // Dispara la cinemática de App al entrar a ese modo
   useEffect(() => {
@@ -566,12 +572,8 @@ export default function AppWindow() {
   useEffect(() => {
     if (prefers) return () => {};
     if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
-
     const wait = DUR[mode] ?? 5000;
-    timerRef.current = setTimeout(() => {
-      setMode((prev) => (prev === "app" ? "social" : "app"));
-    }, wait);
-
+    timerRef.current = setTimeout(() => { setMode((prev) => (prev === "app" ? "social" : "app")); }, wait);
     return () => { if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; } };
   }, [mode, prefers]);
 
@@ -584,7 +586,7 @@ export default function AppWindow() {
         className="col-start-1 row-start-1"
         initial={false}
         animate={{ opacity: isSocial ? 1 : 0, scale: isSocial ? 1 : 0.98, y: isSocial ? 0 : 6 }}
-        transition={{ duration: 0.32, ease: "easeOut" }}
+        transition={{ duration: 0.28, ease: "easeOut" }}
         style={{ pointerEvents: isSocial ? "auto" : "none" }}
         aria-hidden={!isSocial}
       >
@@ -596,7 +598,7 @@ export default function AppWindow() {
         className="col-start-1 row-start-1"
         initial={false}
         animate={{ opacity: isSocial ? 0 : 1, scale: isSocial ? 0.98 : 1, y: isSocial ? -6 : 0 }}
-        transition={{ duration: 0.32, ease: "easeOut" }}
+        transition={{ duration: 0.28, ease: "easeOut" }}
         style={{ pointerEvents: isSocial ? "none" : "auto" }}
         aria-hidden={isSocial}
       >

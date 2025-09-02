@@ -7,7 +7,7 @@ module.exports = {
   theme: { extend: {} },
   plugins: [require("daisyui")],
   daisyui: {
-    themes: ["dark", "cupcake"],
+    themes: ["dark", "cupcake", "pastel", "nord"],
     darkTheme: "dark",
   },
 };
