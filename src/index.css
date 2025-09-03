@@ -14,12 +14,18 @@
   body {
   @apply bg-base-100 text-base-content overflow-x-hidden;
   }
+
+  /* Smooth scrolling para anclas */
+  html { scroll-behavior: smooth; }
 }
 
 /* === Components layer: componentes y helpers “de bloque” === */
 @layer components {
   /* Layout helper */
   .section { @apply max-w-6xl mx-auto px-6 py-12; }
+
+  /* Asegura que los anchors no queden ocultos bajo el navbar sticky */
+  section, header { scroll-margin-top: 88px; }
 
   /* Card translúcida (usa layer components para orden correcto) */
   .card-transparent {

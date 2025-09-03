@@ -5,10 +5,9 @@ export default function Footer() {
   const year = new Date().getFullYear();
 
   const nav = [
-    { href: "#services", label: "Servicios" },
     { href: "#projects", label: "Proyectos" },
-    { href: "#clients", label: "Clientes" },
     { href: "#about", label: "Nosotros" },
+  { href: "#contact", label: "Contacto" },
   ];
 
   const legal = [
@@ -35,7 +34,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div className="space-y-3">
-            <a href="#home" className="inline-flex items-center gap-2" aria-label="RocketFox — inicio">
+            <a href="#main" className="inline-flex items-center gap-2" aria-label="RocketFox — inicio">
               <span className="inline-grid h-9 w-9 place-items-center rounded-full bg-base-100 ring-1 ring-base-300/70 dark:ring-white/10">
                 {/* simple rocket glyph */}
                 <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden className="opacity-80">
@@ -147,7 +146,7 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-base-300/70 dark:border-white/10 pt-4 text-sm rf-subtle md:flex-row">
           <div>© {year} RocketFox — Portafolio</div>
-          <a href="#home" className="btn btn-ghost btn-xs">Volver arriba</a>
+          <a href="#main" className="btn btn-ghost btn-xs">Volver arriba</a>
         </div>
       </div>
     </footer>

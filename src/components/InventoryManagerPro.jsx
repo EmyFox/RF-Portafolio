@@ -1,11 +1,11 @@
-
-// InventoryManagerPro.jsx — HUD PRO+ (functional core, undo/redo, sorting, column toggles, CSV export, command palette)
-// - Lógica 100% funcional: reducer puro con historia (undo/redo) y baseReducer para operaciones de inventario.
-// - HUD mejorado: ordenamiento por columnas, visibilidad de columnas, densidad "ultra", barra de estado enriquecida.
-// - Acciones masivas: exportar CSV de inventario y movimientos, importar JSON (items+txs).
-// - Command Palette (⌘K / Ctrl+K): ejecutar acciones, saltar a vistas, filtrar artículos y ejecutar prefills.
-// - Prefill desde la tabla hacia Acciones Rápidas. FEFO real, costo promedio en compras.
-// - Persistencia en localStorage. Sin dependencias extra (React + Tailwind + DaisyUI).
+// InventoryManagerPro_HUDv3.jsx — Industrial HUD Layout (Left Rail + Top Toolbar + Right Inspector)
+// Stack: React + Tailwind + DaisyUI (sin dependencias extra)
+// - Misma lógica funcional (reducer con undo/redo, FEFO, costo promedio), pero HUD redistribuida “enterprise”.
+// - Left nav rail (iconos) + top toolbar + KPIs compactos + tabla principal con toolbar de filtros + inspector lateral con tabs.
+// - Acciones rápidas en un Drawer (dock) y Command Palette (⌘K/Ctrl+K).
+// - Export/Import CSV/JSON, persistencia localStorage, atajos de teclado.
+//
+// © 2025 — Hecho para Emiliano (RocketFox).
 
 import React, { useEffect, useMemo, useReducer, useRef, useState, useCallback } from "react";
 
@@ -24,7 +24,7 @@ const LS = {
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 
-/* ===================== Paleta Nord (fallback si no carga el tema) ===================== */
+/* ===================== Fallback tema Nord ===================== */
 const NORD_VARS = {
   "--b1": "220 28% 94%",  "--b2": "220 27% 90%",  "--b3": "220 26% 85%",  "--bc": "220 15% 20%",
   "--p":  "199 48% 72%",  "--pc": "214 32% 14%",
@@ -33,6 +33,24 @@ const NORD_VARS = {
   "--in": "199 48% 72%",  "--su": "92 28% 60%", "--wa": "37 92% 60%", "--er": "354 64% 54%",
   "--rounded-box": "1rem", "--rounded-btn": "0.7rem", "--rounded-badge": "1.5rem",
   "--animation-btn": "0.12s", "--btn-text-case": "none"
+};
+
+/* ===================== Icons (inline SVG) ===================== */
+const Icon = {
+  Logo: (p) => (<svg {...p} viewBox="0 0 48 48"><defs><linearGradient id="g1" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="hsl(var(--p))"/><stop offset="1" stopColor="hsl(var(--a))"/></linearGradient></defs><rect x="7" y="9" width="34" height="26" rx="6" fill="url(#g1)" /><path d="M10 20h28M16 16h16" stroke="hsl(var(--pc))" strokeWidth="2" strokeLinecap="round" /><path d="M14 37l7-5h6l7 5" fill="hsl(var(--s))" opacity="0.25"/></svg>),
+  Search: (p)=> (<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7" strokeWidth="2"/><path d="M21 21l-3.6-3.6" strokeWidth="2" strokeLinecap="round"/></svg>),
+  Command:(p)=> (<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 3a3 3 0 100 6h6a3 3 0 100-6M9 15a3 3 0 100 6h6a3 3 0 100-6M3 9a3 3 0 016 0v6a3 3 0 11-6 0V9M15 9a3 3 0 116 0v6a3 3 0 11-6 0V9" strokeWidth="2" strokeLinecap="round"/></svg>),
+  Box:    (p)=> (<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg>),
+  Layers: (p)=> (<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2l10 5-10 5L2 7l10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>),
+  Alert:  (p)=> (<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>),
+  KPI:    (p)=> (<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12h4l3 8 4-16 3 8h4" strokeWidth="2" strokeLinecap="round"/></svg>),
+  Download:(p)=>(<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3" strokeWidth="2" strokeLinecap="round"/></svg>),
+  Upload:(p)=>(<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 15l5-5 5 5"/><path d="M12 10V3" strokeWidth="2" strokeLinecap="round"/></svg>),
+  Columns:(p)=>(<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="7" height="16" rx="1.5" strokeWidth="2"/><rect x="14" y="4" width="7" height="16" rx="1.5" strokeWidth="2"/></svg>),
+  Density:(p)=>(<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg>),
+  Cart:   (p)=> (<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="8" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M2 3h3l3.6 12.6a2 2 0 001.94 1.4H18a2 2 0 001.94-1.54L21.8 10H7"/></svg>),
+  Gear:   (p)=> (<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 15a3 3 0 110-6 3 3 0 010 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V22a2 2 0 01-4 0v-.07a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H2a2 2 0 010-4h.07a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06A2 2 0 015.02 3.4l.06.06a1.65 1.65 0 001.82.33h0A1.65 1.65 0 008.41 2H8.5a2 2 0 014 0v.07a1.65 1.65 0 001 1.51h0a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v0A1.65 1.65 0 0019.93 10H20a2 2 0 010 4h-.07a1.65 1.65 0 00-1.51 1z" strokeWidth="1.6"/></svg>),
+  Doc:    (p)=> (<svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>),
 };
 
 /* ===================== Seeds ===================== */
@@ -92,7 +110,7 @@ const SEED_ITEMS = [
   }
 ];
 
-/* ===================== Funciones de dominio (puras) ===================== */
+/* ===================== Dominio ===================== */
 const computeOnHand = (item, filterLocId) => {
   if (!item?.batches) return 0;
   return item.batches.reduce((s, b) => s + (filterLocId && b.locationId !== filterLocId ? 0 : b.qty), 0);
@@ -126,7 +144,82 @@ const computeReorder = (items) =>
     return { id: it.id, sku: it.sku, name: it.name, below, onHand: on, reorderPoint: it.reorderPoint || 0, suggestQty, supplierId: it.primarySupplierId };
   }).filter(x => x.below && x.suggestQty > 0);
 
-/* ===== Operaciones puras sobre un ítem ===== */
+/* ===================== Reducers ===================== */
+const baseInitial = () => ({
+  locations: LS.get("inv-locations", SEED_LOCATIONS),
+  suppliers: LS.get("inv-suppliers", SEED_SUPPLIERS),
+  items:     LS.get("inv-items", SEED_ITEMS),
+  txs:       LS.get("inv-transactions", []),
+});
+function baseReducer(state, action) {
+  switch (action.type) {
+    case "ADD_ITEM": return { ...state, items: [action.item, ...state.items] };
+    case "DELETE_ITEM": return { ...state, items: state.items.filter(x => x.id !== action.id) };
+    case "RECEIVE": {
+      const { itemId, qty, unitCost, locationId, lot, expiry, supplierId } = action.payload;
+      const items = state.items.map(it => it.id !== itemId ? it : applyReceive(it, { qty, unitCost, locationId, lot, expiry }));
+      const txs = [{ id: newId(), ts: todayISO(), type: "purchase", itemId, qty: Number(qty), unitCost: Number(unitCost), locationId, lot: lot || "", expiry: expiry || "", supplierId: supplierId || "" }, ...state.txs].slice(0, 5000);
+      return { ...state, items, txs };
+    }
+    case "SELL": {
+      const { itemId, qty, locationId, ref, avgCost } = action.payload;
+      const items = state.items.map(it => it.id !== itemId ? it : applySell(it, { qty, locationId }));
+      const cogs = round((Number(avgCost) || 0) * Number(qty || 0), 2);
+      const txs = [{ id: newId(), ts: todayISO(), type: "sale", itemId, qty: Number(qty), locationId, cogs, ref: ref || "" }, ...state.txs].slice(0, 5000);
+      return { ...state, items, txs };
+    }
+    case "ADJUST": {
+      const { itemId, delta, locationId, reason } = action.payload;
+      const items = state.items.map(it => it.id !== itemId ? it : applyAdjust(it, { delta, locationId, reason }));
+      const txs = [{ id: newId(), ts: todayISO(), type: "adjust", itemId, delta: Number(delta), locationId, reason: reason || "" }, ...state.txs].slice(0, 5000);
+      return { ...state, items, txs };
+    }
+    case "TRANSFER": {
+      const { itemId, qty, srcLocationId, dstLocationId } = action.payload;
+      const items = state.items.map(it => it.id !== itemId ? it : applyTransfer(it, { qty, srcLocationId, dstLocationId }));
+      const txs = [{ id: newId(), ts: todayISO(), type: "transfer", itemId, qty: Number(qty), srcLocationId, dstLocationId }, ...state.txs].slice(0, 5000);
+      return { ...state, items, txs };
+    }
+    case "IMPORT_SET": {
+      const { items, txs } = action.payload;
+      return { ...state, items: items || state.items, txs: txs || state.txs };
+    }
+    default: return state;
+  }
+}
+const historyInitial = () => ({ past: [], present: baseInitial(), future: [] });
+function historyReducer(state, action) {
+  switch (action.type) {
+    case "UNDO": {
+      if (!state.past.length) return state;
+      const prev = state.past[state.past.length - 1];
+      const past = state.past.slice(0, -1);
+      const future = [state.present, ...state.future].slice(0, 100);
+      return { past, present: prev, future };
+    }
+    case "REDO": {
+      if (!state.future.length) return state;
+      const next = state.future[0];
+      const future = state.future.slice(1);
+      const past = [...state.past, state.present].slice(-100);
+      return { past, present: next, future };
+    }
+    case "RESET_ALL": {
+      return { past: [], present: baseInitial(), future: [] };
+    }
+    default: {
+      if (action.type === "APPLY") {
+        const newPresent = baseReducer(state.present, action.inner);
+        if (newPresent === state.present) return state;
+        const past = [...state.past, state.present].slice(-100);
+        return { past, present: newPresent, future: [] };
+      }
+      return state;
+    }
+  }
+}
+
+/* ===================== Operaciones por ítem (puras) ===================== */
 function applyReceive(item, { qty, unitCost, locationId, lot, expiry }) {
   qty = Number(qty) || 0; unitCost = Number(unitCost) || 0;
   const onHand = computeOnHand(item);
@@ -174,83 +267,6 @@ function applyTransfer(item, { qty, srcLocationId, dstLocationId }) {
   return { ...item, batches: [...others, ...keep, ...movedBatches] };
 }
 
-/* ===================== Estado e historial (undo/redo) ===================== */
-const baseInitial = () => ({
-  locations: LS.get("inv-locations", SEED_LOCATIONS),
-  suppliers: LS.get("inv-suppliers", SEED_SUPPLIERS),
-  items:     LS.get("inv-items", SEED_ITEMS),
-  txs:       LS.get("inv-transactions", []),
-});
-function baseReducer(state, action) {
-  switch (action.type) {
-    case "ADD_ITEM": return { ...state, items: [action.item, ...state.items] };
-    case "DELETE_ITEM": return { ...state, items: state.items.filter(x => x.id !== action.id) };
-    case "RECEIVE": {
-      const { itemId, qty, unitCost, locationId, lot, expiry, supplierId } = action.payload;
-      const items = state.items.map(it => it.id !== itemId ? it : applyReceive(it, { qty, unitCost, locationId, lot, expiry }));
-      const txs = [{ id: newId(), ts: todayISO(), type: "purchase", itemId, qty: Number(qty), unitCost: Number(unitCost), locationId, lot: lot || "", expiry: expiry || "", supplierId: supplierId || "" }, ...state.txs].slice(0, 5000);
-      return { ...state, items, txs };
-    }
-    case "SELL": {
-      const { itemId, qty, locationId, ref, avgCost } = action.payload;
-      const items = state.items.map(it => it.id !== itemId ? it : applySell(it, { qty, locationId }));
-      const cogs = round((Number(avgCost) || 0) * Number(qty || 0), 2);
-      const txs = [{ id: newId(), ts: todayISO(), type: "sale", itemId, qty: Number(qty), locationId, cogs, ref: ref || "" }, ...state.txs].slice(0, 5000);
-      return { ...state, items, txs };
-    }
-    case "ADJUST": {
-      const { itemId, delta, locationId, reason } = action.payload;
-      const items = state.items.map(it => it.id !== itemId ? it : applyAdjust(it, { delta, locationId, reason }));
-      const txs = [{ id: newId(), ts: todayISO(), type: "adjust", itemId, delta: Number(delta), locationId, reason: reason || "" }, ...state.txs].slice(0, 5000);
-      return { ...state, items, txs };
-    }
-    case "TRANSFER": {
-      const { itemId, qty, srcLocationId, dstLocationId } = action.payload;
-      const items = state.items.map(it => it.id !== itemId ? it : applyTransfer(it, { qty, srcLocationId, dstLocationId }));
-      const txs = [{ id: newId(), ts: todayISO(), type: "transfer", itemId, qty: Number(qty), srcLocationId, dstLocationId }, ...state.txs].slice(0, 5000);
-      return { ...state, items, txs };
-    }
-    case "IMPORT_SET": {
-      const { items, txs } = action.payload;
-      return { ...state, items: items || state.items, txs: txs || state.txs };
-    }
-    default: return state;
-  }
-}
-// History wrapper
-const historyInitial = () => ({ past: [], present: baseInitial(), future: [] });
-function historyReducer(state, action) {
-  switch (action.type) {
-    case "UNDO": {
-      if (!state.past.length) return state;
-      const prev = state.past[state.past.length - 1];
-      const past = state.past.slice(0, -1);
-      const future = [state.present, ...state.future].slice(0, 100);
-      return { past, present: prev, future };
-    }
-    case "REDO": {
-      if (!state.future.length) return state;
-      const next = state.future[0];
-      const future = state.future.slice(1);
-      const past = [...state.past, state.present].slice(-100);
-      return { past, present: next, future };
-    }
-    case "RESET_ALL": {
-      return { past: [], present: baseInitial(), future: [] };
-    }
-    default: {
-      // actions that change data are wrapped as APPLY
-      if (action.type === "APPLY") {
-        const newPresent = baseReducer(state.present, action.inner);
-        if (newPresent === state.present) return state;
-        const past = [...state.past, state.present].slice(-100);
-        return { past, present: newPresent, future: [] };
-      }
-      return state;
-    }
-  }
-}
-
 /* ===================== UI atoms ===================== */
 const Card = ({ children, className, bodyClass }) => (
   <div className={cn("card bg-base-100/85 backdrop-blur border border-base-300 shadow-sm hover:shadow-md transition-shadow", className)}>
@@ -263,40 +279,9 @@ const Field = ({ label, children, hint }) => (
     {children}
   </label>
 );
-const AutoGrid = ({ children, min = 320, className }) => (
-  <div className={cn("grid gap-3", className)} style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))` }}>{children}</div>
-);
-const BrandLogo = ({ className = "w-8 h-8" }) => (
-  <svg viewBox="0 0 48 48" className={className} aria-hidden>
-    <defs><linearGradient id="g1" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="hsl(var(--p))"/><stop offset="1" stopColor="hsl(var(--a))"/></linearGradient></defs>
-    <rect x="7" y="9" width="34" height="26" rx="6" fill="url(#g1)" />
-    <path d="M10 20h28M16 16h16" stroke="hsl(var(--pc))" strokeWidth="2" strokeLinecap="round" />
-    <path d="M14 37l7-5h6l7 5" fill="hsl(var(--s))" opacity="0.25"/>
-    <circle cx="14" cy="29" r="2" fill="hsl(var(--s))"/><circle cx="34" cy="29" r="2" fill="hsl(var(--s))"/>
-  </svg>
-);
-
-/* ===================== Helpers CSV & File ===================== */
-const toCSV = (rows, headers) => {
-  const esc = (v) => {
-    if (v == null) return "";
-    const s = String(v).replace(/"/g, '""');
-    return /[",\n]/.test(s) ? `"${s}"` : s;
-  };
-  const head = headers.map(h => esc(h.label)).join(",");
-  const body = rows.map(r => headers.map(h => esc(h.get(r))).join(",")).join("\n");
-  return head + "\n" + body;
-};
-function downloadText(filename, text) {
-  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = filename; a.click();
-  URL.revokeObjectURL(url);
-}
 
 /* ===================== Componente principal ===================== */
-export default function InventoryManagerPro() {
+export default function InventoryManagerProHUDv3() {
   const [hist, dispatch] = useReducer(historyReducer, undefined, historyInitial);
   const inv = hist.present;
 
@@ -306,17 +291,18 @@ export default function InventoryManagerPro() {
   useEffect(() => LS.set("inv-items", inv.items), [inv.items]);
   useEffect(() => LS.set("inv-transactions", inv.txs), [inv.txs]);
 
-  // UI state
+  // UI State
   const [tab, setTab] = useState(LS.get("ui-tab", "inventory"));
   const [search, setSearch] = useState(LS.get("ui-search", ""));
   const [filterLoc, setFilterLoc] = useState(LS.get("inv-filterLoc", ""));
   const [filterCat, setFilterCat] = useState(LS.get("inv-filterCat", ""));
-  const [density, setDensity] = useState(LS.get("inv-density", "cozy")); // compact | cozy | roomy | ultra
-  const [toast, setToast] = useState("");
-  const [prefill, setPrefill] = useState({ kind: "", ts: 0, data: {} });
-  const [sort, setSort] = useState(LS.get("inv-sort", { key: "name", dir: "asc" })); // asc|desc
+  const [density, setDensity] = useState(LS.get("inv-density", "compact"));
+  const [sort, setSort] = useState(LS.get("inv-sort", { key: "name", dir: "asc" }));
   const [cols, setCols] = useState(LS.get("inv-cols", { sku: true, name: true, cat: true, stock: true, avg: true, val: true, actions: true }));
+  const [toast, setToast] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [prefill, setPrefill] = useState({ kind: "", ts: 0, data: {} });
 
   useEffect(() => LS.set("ui-tab", tab), [tab]);
   useEffect(() => LS.set("ui-search", search), [search]);
@@ -326,7 +312,7 @@ export default function InventoryManagerPro() {
   useEffect(() => LS.set("inv-sort", sort), [sort]);
   useEffect(() => LS.set("inv-cols", cols), [cols]);
 
-  const notify = useCallback((s) => { setToast(s); setTimeout(() => setToast(""), 1700); }, []);
+  const notify = useCallback((s) => { setToast(s); setTimeout(() => setToast(""), 1600); }, []);
 
   // Inspector
   const [inspectorId, setInspectorId] = useState("");
@@ -383,7 +369,7 @@ export default function InventoryManagerPro() {
   const valueTotal = useMemo(() => round(stockValue(inv.items), 2), [inv.items]);
   const expiryAlerts = useMemo(() => computeExpiryAlerts(inv.items, 21), [inv.items]);
 
-  /* -------- Shell imperativo: validar y despachar (APPLY) -------- */
+  /* -------- Dispatcher (APPLY) -------- */
   const apply = (inner) => dispatch({ type: "APPLY", inner });
 
   const receive = useCallback((payload) => {
@@ -482,7 +468,7 @@ export default function InventoryManagerPro() {
       { label: "ItemId", get: r => r.itemId },
       { label: "SKU", get: r => inv.items.find(i=>i.id===r.itemId)?.sku || "" },
       { label: "Qty", get: r => r.qty ?? r.delta ?? "" },
-      { label: "Loc", get: r => r.locationId || `${r.srcLocationId||""}->${r.dstLocationId||""}` },
+      { label: "Loc", get: r => r.locationId || `${r.srcLocationId||""}→${r.dstLocationId||""}` },
       { label: "Costo", get: r => r.unitCost ?? r.cogs ?? "" },
       { label: "Lote", get: r => r.lot ?? "" },
       { label: "Caducidad", get: r => r.expiry ?? "" },
@@ -491,7 +477,7 @@ export default function InventoryManagerPro() {
     downloadText(`movimientos_${new Date().toISOString().slice(0,10)}.csv`, toCSV(inv.txs, headers));
   };
 
-  // Import JSON (items+txs)
+  // Import JSON
   const fileRef = useRef(null);
   const onImport = async (file) => {
     if (!file) return;
@@ -507,10 +493,9 @@ export default function InventoryManagerPro() {
   };
 
   // Densidad + alturas
-  const densityClass = density === "ultra" ? "text-[0.92rem]" : density === "compact" ? "text-[0.94rem]" : density === "roomy" ? "text-[1.03rem]" : "text-[1rem]";
+  const densityClass = density === "ultra" ? "text-[0.92rem]" : density === "compact" ? "text-[0.95rem]" : density === "roomy" ? "text-[1.03rem]" : "text-[1rem]";
   const rowPad = density === "ultra" ? "py-1" : density === "compact" ? "py-1.5" : "py-2";
-  const H_MAIN = "calc(100vh - 168px)";
-  const H_SIDE = "calc(100vh - 208px)";
+  const H_MAIN = "calc(100vh - 220px)";
 
   // Sort header helper
   const SortHead = ({ id, children, className }) => (
@@ -524,7 +509,7 @@ export default function InventoryManagerPro() {
     </th>
   );
 
-  // Command Palette items
+  // Paleta de comandos
   const paletteItems = [
     { group: "Acciones", name: "Undo", k: "undo", run: ()=>dispatch({type:"UNDO"}) },
     { group: "Acciones", name: "Redo", k: "redo", run: ()=>dispatch({type:"REDO"}) },
@@ -535,10 +520,6 @@ export default function InventoryManagerPro() {
     { group: "Vistas", name: "Reportes", k: "tab-reports", run: ()=>setTab("reports") },
     { group: "Exportar", name: "Inventario a CSV", k: "exp-inv", run: ()=>exportInventory() },
     { group: "Exportar", name: "Movimientos a CSV", k: "exp-tx", run: ()=>exportTxs() },
-    { group: "UI", name: "Densidad Ultra", k: "dens-ultra", run: ()=>setDensity("ultra") },
-    { group: "UI", name: "Densidad Compact", k: "dens-compact", run: ()=>setDensity("compact") },
-    { group: "UI", name: "Densidad Cozy", k: "dens-cozy", run: ()=>setDensity("cozy") },
-    { group: "UI", name: "Densidad Roomy", k: "dens-roomy", run: ()=>setDensity("roomy") },
   ];
   const [paletteQuery, setPaletteQuery] = useState("");
   const filteredPalette = useMemo(()=>{
@@ -547,387 +528,359 @@ export default function InventoryManagerPro() {
       ...inv.items.slice(0,200).map(it => ({ group:"Artículos", name:`${it.sku} · ${it.name}`, k: it.id, run: ()=>{
         setPrefill({ kind: "sell", ts: Date.now(), data: { itemId: it.id, locationId: inv.locations[0]?.id || "" } });
         setPaletteOpen(false);
-        document.getElementById("quick-actions")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.getElementById("dock-actions")?.showModal();
       }}))
     ];
     return base.filter(x => x.name.toLowerCase().includes(q));
   }, [paletteQuery, inv.items, inv.locations]);
 
+  /* ===================== NAV LEFT RAIL + CONTENT ===================== */
   return (
-    <div
-      data-theme="nord"
-      className={cn("theme-nord min-h-screen bg-base-200", densityClass)}
-      style={{ ...Object.fromEntries(Object.entries(NORD_VARS).map(([k, v]) => [k, v])) }}
-    >
-      {/* NAVBAR */}
-      <div className="navbar sticky top-0 z-40 border-b border-base-300 bg-base-100/75 backdrop-blur">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3">
-            <BrandLogo />
-            <div className="min-w-0">
-              <div className="font-semibold leading-tight truncate">Inventory Manager Pro</div>
-              <div className="text-xs opacity-70">FEFO · Costo promedio · Multi-almacén</div>
-            </div>
-            <span className="badge badge-sm ml-2">Nord</span>
+    <div data-theme="nord" className={cn("theme-nord min-h-screen bg-base-200", densityClass)} style={{ ...Object.fromEntries(Object.entries(NORD_VARS).map(([k,v])=>[k,v])) }}>
+      <div className="flex min-h-screen">
+        {/* LEFT RAIL */}
+        <aside className="w-[76px] border-r border-base-300 bg-base-100/80 backdrop-blur sticky top-0 h-screen hidden md:flex flex-col items-center py-3 gap-2 z-50">
+          <div className="mb-2">
+            <Icon.Logo className="w-10 h-10" />
           </div>
-        </div>
-        <div className="flex-none flex items-center gap-2">
-          <div className="hidden md:block">
-            <div className="join" role="search" title="Buscar ( / )">
-              <input ref={searchRef} value={search} onChange={e => setSearch(e.target.value)} className="input input-sm input-bordered join-item w-72" placeholder="Buscar SKU, nombre… ( / )" />
-              <button className="btn btn-sm join-item">Buscar</button>
-            </div>
+          {([
+            {k:"inventory", icon:<Icon.Box className="w-5 h-5"/>, label:"Inventario"},
+            {k:"movements", icon:<Icon.Layers className="w-5 h-5"/>, label:"Movimientos"},
+            {k:"orders", icon:<Icon.Cart className="w-5 h-5"/>, label:"Sugerencias"},
+            {k:"reports", icon:<Icon.KPI className="w-5 h-5"/>, label:"Reportes"},
+          ]).map(it => (
+            <button key={it.k} className={cn("tooltip tooltip-right btn btn-ghost btn-square", tab===it.k && "btn-active")} data-tip={it.label} onClick={()=>setTab(it.k)}>
+              {it.icon}
+            </button>
+          ))}
+          <div className="mt-auto">
+            <button className="tooltip tooltip-right btn btn-ghost btn-square" data-tip="Ajustes">
+              <Icon.Gear className="w-5 h-5" />
+            </button>
           </div>
-          <div className="dropdown dropdown-end">
-            <div tabIndex={0} role="button" className="btn btn-ghost btn-sm">Vista</div>
-            <ul className="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-64">
-              <li className="menu-title">Densidad</li>
-              {["ultra","compact","cozy","roomy"].map(d => (
-                <li key={d}><button className={density===d?"active":""} onClick={()=>setDensity(d)}>{d}</button></li>
-              ))}
-              <li className="menu-title mt-2">Sección</li>
-              {["inventory","movements","orders","reports"].map(k => (
-                <li key={k}><button className={tab===k?"active":""} onClick={()=>setTab(k)}>{k}</button></li>
-              ))}
-              <li className="menu-title mt-2">Columnas</li>
-              <li><label className="label cursor-pointer justify-start gap-2"><input type="checkbox" className="checkbox checkbox-xs" checked={cols.sku} onChange={()=>setCols(x=>({...x, sku:!x.sku}))} />SKU</label></li>
-              <li><label className="label cursor-pointer justify-start gap-2"><input type="checkbox" className="checkbox checkbox-xs" checked={cols.name} onChange={()=>setCols(x=>({...x, name:!x.name}))} />Nombre</label></li>
-              <li><label className="label cursor-pointer justify-start gap-2"><input type="checkbox" className="checkbox checkbox-xs" checked={cols.cat} onChange={()=>setCols(x=>({...x, cat:!x.cat}))} />Categoría</label></li>
-              <li><label className="label cursor-pointer justify-start gap-2"><input type="checkbox" className="checkbox checkbox-xs" checked={cols.stock} onChange={()=>setCols(x=>({...x, stock:!x.stock}))} />OnHand·ROP</label></li>
-              <li><label className="label cursor-pointer justify-start gap-2"><input type="checkbox" className="checkbox checkbox-xs" checked={cols.avg} onChange={()=>setCols(x=>({...x, avg:!x.avg}))} />AvgCost</label></li>
-              <li><label className="label cursor-pointer justify-start gap-2"><input type="checkbox" className="checkbox checkbox-xs" checked={cols.val} onChange={()=>setCols(x=>({...x, val:!x.val}))} />Valor</label></li>
-              <li><label className="label cursor-pointer justify-start gap-2"><input type="checkbox" className="checkbox checkbox-xs" checked={cols.actions} onChange={()=>setCols(x=>({...x, actions:!x.actions}))} />Acciones</label></li>
-              <li className="menu-title mt-2">Datos</li>
-              <li><button onClick={exportInventory}>Exportar inventario CSV</button></li>
-              <li><button onClick={exportTxs}>Exportar movimientos CSV</button></li>
-              <li>
-                <label className="btn btn-ghost btn-sm w-full">
-                  Importar JSON
-                  <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={(e)=>onImport(e.target.files?.[0])} />
-                </label>
-              </li>
-              <li><button className="text-error" onClick={()=>{ if (confirm("¿Reiniciar todo?")) dispatch({type:"RESET_ALL"}); }}>Reiniciar demo</button></li>
-            </ul>
-          </div>
-          <button className="btn btn-sm btn-primary" onClick={addItem} title="Nuevo (⌘/Ctrl+N)">+ Artículo</button>
-          <button className="btn btn-ghost btn-sm" onClick={()=>setPaletteOpen(true)} title="Command Palette (⌘/Ctrl+K)">⌘K</button>
-          <div className="avatar placeholder ml-1">
-            <div className="bg-base-200 text-base-content w-8 rounded-full ring-1 ring-base-300">IM</div>
-          </div>
-        </div>
-      </div>
-
-      {/* KPI STRIP */}
-      <div className="max-w-[1800px] mx-auto px-4 pt-3">
-        <AutoGrid min={260}>
-          <Card className="bg-gradient-to-br from-primary/10 to-base-100">
-            <div className="stat">
-              <div className="stat-title">Valor del stock</div>
-              <div className="stat-value">${fmtMoney(valueTotal)}</div>
-              <div className="stat-desc">Costo promedio</div>
-            </div>
-          </Card>
-          <Card><div className="stat"><div className="stat-title">Bajo stock</div><div className="stat-value">{fmtNumber(lowStock)}</div><div className="stat-desc">Por debajo del ROP</div></div></Card>
-          <Card><div className="stat"><div className="stat-title">Ítems</div><div className="stat-value">{fmtNumber(inv.items.length)}</div><div className="stat-desc">Categorías {fmtNumber(Array.from(new Set(inv.items.map(i=>i.category))).length)}</div></div></Card>
-          <Card><div className="stat"><div className="stat-title">Movimientos</div><div className="stat-value">{fmtNumber(inv.txs.length)}</div><div className="stat-desc">Historial total</div></div></Card>
-        </AutoGrid>
-      </div>
-
-      {/* LAYOUT 3 ZONAS */}
-      <div className="max-w-[1800px] mx-auto w-full grid grid-cols-1 xl:grid-cols-[320px_minmax(720px,1fr)_400px] gap-4 px-4 pb-6">
-        {/* SIDEBAR */}
-        <aside className="space-y-4">
-          <Card bodyClass="p-4">
-            <div className="font-semibold mb-2">Filtros</div>
-            <Field label="Ubicación">
-              <select className="select select-sm select-bordered" value={filterLoc} onChange={e => setFilterLoc(e.target.value)}>
-                <option value="">(todas)</option>
-                {inv.locations.map(l => <option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}
-              </select>
-            </Field>
-            <Field label="Categoría">
-              <select className="select select-sm select-bordered" value={filterCat} onChange={e => setFilterCat(e.target.value)}>
-                <option value="">(todas)</option>
-                {categories.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </Field>
-            <div className="divider my-2" />
-            <div className="text-sm">Artículos: <b>{fmtNumber(sortedItems.length)}</b></div>
-            <div className="text-sm">Bajo stock: <b>{fmtNumber(lowStock)}</b></div>
-            <div className="text-sm">Valor stock: <b>${fmtMoney(valueTotal)}</b></div>
-          </Card>
-
-          <Card>
-            <div className="font-semibold mb-2">Alertas (caducidad ≤ 21 días)</div>
-            <ul className="menu menu-sm overflow-auto" style={{ maxHeight: H_SIDE }}>
-              {expiryAlerts.map(a => {
-                const tone = a.days <= 3 ? "badge-error" : a.days <= 7 ? "badge-warning" : "badge-info";
-                return (
-                  <li key={`${a.itemId}-${a.lot}`} className="text-xs">
-                    <div className="flex justify-between gap-2">
-                      <span className="truncate">{a.name} · {a.lot || "(s/n)"}</span>
-                      <span className={cn("badge badge-xs", tone)}>{a.days}d</span>
-                    </div>
-                    <div className="opacity-70">{a.qty} en {inv.locations.find(l => l.id === a.locationId)?.code || a.locationId}</div>
-                  </li>
-                );
-              })}
-              {!expiryAlerts.length && <li className="opacity-60">Sin alertas</li>}
-            </ul>
-          </Card>
         </aside>
 
-        {/* PRINCIPAL */}
-        <main className="space-y-4 min-w-0">
-          {tab === "inventory" && (
-            <Card>
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="font-semibold">Inventario</div>
-                <div className="text-sm opacity-70">{fmtNumber(sortedItems.length)} artículos</div>
+        {/* CONTENT */}
+        <div className="flex-1 min-w-0">
+          {/* TOP TOOLBAR */}
+          <div className="sticky top-0 z-40 border-b border-base-300 bg-base-100/75 backdrop-blur">
+            <div className="max-w-[1800px] mx-auto px-4 py-2 flex items-center gap-3">
+              <div className="breadcrumbs text-sm">
+                <ul>
+                  <li><a className="opacity-70">Home</a></li>
+                  <li className="font-medium capitalize">{tab}</li>
+                </ul>
               </div>
-              <div className="mt-3 overflow-auto rounded-box border border-base-300" style={{ maxHeight: H_MAIN }}>
-                <table className="table table-sm">
-                  <thead className="sticky top-0 bg-base-100/95 backdrop-blur z-10">
-                    <tr>
-                      {cols.sku && <SortHead id="sku" className="w-[120px]">SKU</SortHead>}
-                      {cols.name && <SortHead id="name">Nombre</SortHead>}
-                      {cols.cat && <SortHead id="cat" className="w-[140px]">Cat</SortHead>}
-                      {cols.stock && <SortHead id="stock" className="w-[240px]">OnHand · ROP</SortHead>}
-                      {cols.avg && <SortHead id="avg" className="w-[110px]">AvgCost</SortHead>}
-                      {cols.val && <SortHead id="val" className="w-[120px]">Valor</SortHead>}
-                      {cols.actions && <th className="w-[360px]">Acciones</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedItems.map(it => {
-                      const on = computeOnHand(it, filterLoc || undefined);
-                      const rop = it.reorderPoint || 0;
-                      const val = round(on * (Number(it.avgCost) || 0), 2);
-                      const low = on <= rop;
-                      const progress = Math.min(100, pct(on, Math.max(rop, on || 1)));
-                      const cls = progress >= 100 ? "progress-success" : progress >= 60 ? "progress-info" : progress >= 30 ? "progress-warning" : "progress-error";
-                      return (
-                        <tr key={it.id} className={cn("hover", rowPad)}>
-                          {cols.sku && <td className="font-mono whitespace-nowrap">{it.sku}</td>}
-                          {cols.name && (
-                            <td className="truncate max-w-[360px]">
-                              <button className="link link-hover" onClick={()=>setInspectorId(it.id)} title="Ver detalle">{it.name}</button>
-                              {low && <span className="badge badge-warning ml-2">Bajo</span>}
-                            </td>
-                          )}
-                          {cols.cat && <td>{it.category}</td>}
-                          {cols.stock && (
-                            <td>
-                              <div className="text-xs flex justify-between"><span>{fmtNumber(on)} {it.uom}</span><span>ROP {fmtNumber(rop)}</span></div>
-                              <progress className={cn("progress w-full", cls)} value={progress} max="100" />
-                            </td>
-                          )}
-                          {cols.avg && <td>${fmtMoney(it.avgCost)}</td>}
-                          {cols.val && <td>${fmtMoney(val)}</td>}
-                          {cols.actions && (
-                            <td className="whitespace-nowrap">
-                              <div className="join">
-                                <button
-                                  className="btn btn-xs join-item"
-                                  onClick={() => {
-                                    setPrefill({ kind: "receive", ts: Date.now(), data: { itemId: it.id, unitCost: it.avgCost || "", locationId: inv.locations[0]?.id || "", supplierId: it.primarySupplierId || "" } });
-                                    document.getElementById("quick-actions")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                                  }}>Recibir</button>
-                                <button
-                                  className="btn btn-xs join-item"
-                                  onClick={() => {
-                                    setPrefill({ kind: "sell", ts: Date.now(), data: { itemId: it.id, locationId: inv.locations[0]?.id || "" } });
-                                    document.getElementById("quick-actions")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                                  }}>Vender</button>
-                                <button
-                                  className="btn btn-xs join-item"
-                                  onClick={() => {
-                                    setPrefill({ kind: "adjust", ts: Date.now(), data: { itemId: it.id, locationId: inv.locations[0]?.id || "" } });
-                                    document.getElementById("quick-actions")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                                  }}>Ajuste</button>
-                                <button
-                                  className="btn btn-xs join-item"
-                                  onClick={() => {
-                                    setPrefill({ kind: "transfer", ts: Date.now(), data: { itemId: it.id, srcLocationId: inv.locations[0]?.id || "", dstLocationId: inv.locations[1]?.id || "" } });
-                                    document.getElementById("quick-actions")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                                  }}>Transferir</button>
-                                <button className="btn btn-xs btn-ghost join-item" onClick={() => deleteItem(it.id)}>Eliminar</button>
-                              </div>
-                            </td>
-                          )}
-                        </tr>
-                      );
-                    })}
-                    {!sortedItems.length && <tr><td colSpan={7} className="opacity-60">Sin resultados</td></tr>}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          )}
-
-          {tab === "movements" && (
-            <Card>
-              <div className="font-semibold mb-2">Movimientos recientes</div>
-              <div className="overflow-auto rounded-box border border-base-300" style={{ maxHeight: H_MAIN }}>
-                <table className="table table-sm">
-                  <thead className="sticky top-0 bg-base-100/95 backdrop-blur z-10">
-                    <tr><th className="w-[200px]">Fecha</th><th className="w-[110px]">Tipo</th><th className="w-[130px]">SKU</th><th className="w-[90px]">Cant</th><th className="w-[160px]">Loc</th><th>Detalle</th></tr>
-                  </thead>
-                  <tbody>
-                    {inv.txs.slice(0, 1000).map(t => {
-                      const it = inv.items.find(i => i.id === t.itemId);
-                      const tone = t.type==="purchase"?"badge-info":t.type==="sale"?"badge-success":t.type==="adjust"?"badge-warning":"badge-ghost";
-                      return (
-                        <tr key={t.id}>
-                          <td className="whitespace-nowrap">{new Date(t.ts).toLocaleString()}</td>
-                          <td><span className={cn("badge", tone)}>{t.type}</span></td>
-                          <td className="font-mono">{it?.sku || t.itemId}</td>
-                          <td>{t.qty ?? t.delta}</td>
-                          <td>{t.locationId || `${t.srcLocationId || ""}→{t.dstLocationId || ""}`}</td>
-                          <td className="truncate max-w-[520px]">
-                            {t.type === "purchase" && <>${fmtMoney(t.unitCost)} · {t.lot || "(s/n)"} {t.expiry ? `· vence ${t.expiry}` : ""}</>}
-                            {t.type === "sale" && <>COGS ${fmtMoney(t.cogs)} {t.ref ? `· ref ${t.ref}` : ""}</>}
-                            {t.type === "adjust" && <>{t.reason || "ajuste"}</>}
-                            {t.type === "transfer" && <>de {t.srcLocationId} a {t.dstLocationId}</>}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    {!inv.txs.length && <tr><td colSpan={6} className="opacity-60">Sin movimientos</td></tr>}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          )}
-
-          {tab === "orders" && (
-            <Card>
-              <div className="flex items-center justify-between">
-                <div className="font-semibold">Sugerencias de compra</div>
-                <div className="opacity-70 text-sm">{computeReorder(inv.items).length} partidas</div>
-              </div>
-              <div className="mt-2 space-y-3" style={{ maxHeight: H_MAIN, overflow: "auto" }}>
-                {(() => {
-                  const suggestions = computeReorder(inv.items);
-                  const bySup = new Map();
-                  for (const s of suggestions) { const k = s.supplierId || "__NA__"; if (!bySup.has(k)) bySup.set(k, []); bySup.get(k).push(s); }
-                  const entries = Array.from(bySup.entries());
-                  return entries.length ? entries.map(([supId, list]) => (
-                    <div key={supId} className="p-2 rounded-box border border-base-300 bg-base-100/70">
-                      <div className="flex items-center justify-between">
-                        <div className="font-medium">Proveedor: {inv.suppliers.find(s => s.id === supId)?.name || "(Sin asignar)"}</div>
-                        <button className="btn btn-xs" onClick={() => {
-                          for (const s of list) {
-                            const it = inv.items.find(i => i.id === s.id);
-                            if (!it) continue;
-                            receive({ itemId: it.id, qty: s.suggestQty, unitCost: it.avgCost || 1, locationId: inv.locations[0]?.id, lot: `PO-${Date.now()}`, expiry: "", supplierId: supId });
-                          }
-                        }}>Recibir (rápido)</button>
-                      </div>
-                      <div className="overflow-auto mt-2">
-                        <table className="table table-xs">
-                          <thead><tr><th>SKU</th><th>Nombre</th><th>OnHand</th><th>ROP</th><th>Sugerido</th></tr></thead>
-                          <tbody>
-                            {list.map(s => (<tr key={s.id}><td className="font-mono">{s.sku}</td><td className="truncate max-w-[360px]" title={s.name}>{s.name}</td><td>{fmtNumber(s.onHand)}</td><td>{fmtNumber(s.reorderPoint)}</td><td>{fmtNumber(s.suggestQty)}</td></tr>))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )) : <div className="opacity-60">Sin sugerencias de reabastecimiento</div>;
-                })()}
-              </div>
-            </Card>
-          )}
-
-          {tab === "reports" && (
-            <Card>
-              <div className="font-semibold mb-2">Resumen (30 días)</div>
-              <AutoGrid min={240}>
-                <div className="stat bg-base-200 rounded-box border border-base-300"><div className="stat-title">Valor stock</div><div className="stat-value">${fmtMoney(valueTotal)}</div><div className="stat-desc">Costo promedio</div></div>
-                <div className="stat bg-base-200 rounded-box border border-base-300"><div className="stat-title">COGS</div><div className="stat-value">${fmtMoney(inv.txs.filter(t=>t.type==="sale").reduce((s,t)=>s+(t.cogs||0),0))}</div><div className="stat-desc">Últimas 4 semanas</div></div>
-                <div className="stat bg-base-200 rounded-box border border-base-300"><div className="stat-title">Movimientos</div><div className="stat-value">{fmtNumber(inv.txs.length)}</div><div className="stat-desc">Historial total</div></div>
-              </AutoGrid>
-            </Card>
-          )}
-
-          {/* Acciones rápidas (con PREFILL) */}
-          <Card>
-            <div className="flex items-center justify-between mb-2">
-              <div className="font-semibold">Acciones rápidas</div>
-              <div className="text-xs opacity-70">Tip: Selecciona desde la tabla para pre-llenar aquí</div>
-            </div>
-            <div id="quick-actions" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-              <QuickReceive {...{ items: inv.items, locations: inv.locations, suppliers: inv.suppliers, receive, prefill }} />
-              <QuickSell {...{ items: inv.items, locations: inv.locations, sell, prefill }} />
-              <QuickAdjust {...{ items: inv.items, locations: inv.locations, adjust, prefill }} />
-              <QuickTransfer {...{ items: inv.items, locations: inv.locations, transfer, prefill }} />
-            </div>
-          </Card>
-        </main>
-
-        {/* INSPECTOR */}
-        <aside>
-          <Card className="sticky top-4" bodyClass="p-4">
-            {!inspectorItem ? (
-              <div className="text-sm opacity-60" style={{ minHeight: H_SIDE }}>
-                Selecciona un artículo (click en el nombre) para ver detalle FEFO, lotes y ubicaciones.
-              </div>
-            ) : (
-              <div style={{ maxHeight: H_SIDE, overflow: "auto" }}>
-                <div className="flex items-center justify-between">
-                  <div className="min-w-0">
-                    <div className="text-xs opacity-70 font-mono">{inspectorItem.sku}</div>
-                    <div className="font-semibold truncate" title={inspectorItem.name}>{inspectorItem.name}</div>
-                  </div>
-                  <button className="btn btn-ghost btn-sm" onClick={()=>setInspectorId("")}>Cerrar</button>
+              <div className="flex-1" />
+              <div className="hidden md:flex items-center gap-2" role="search" title="Buscar ( / )">
+                <div className="join">
+                  <span className="join-item btn btn-sm btn-ghost px-2"><Icon.Search className="w-4 h-4" /></span>
+                  <input ref={searchRef} value={search} onChange={e=>setSearch(e.target.value)} className="input input-sm input-bordered join-item w-[360px]" placeholder="Buscar SKU, nombre…" />
+                  <button className="btn btn-sm join-item">Buscar</button>
                 </div>
-                <div className="grid grid-cols-3 gap-2 mt-2">
-                  <div className="stat bg-base-200 rounded-box border border-base-300"><div className="stat-title">OnHand</div><div className="stat-value text-base">{fmtNumber(computeOnHand(inspectorItem))} {inspectorItem.uom}</div></div>
-                  <div className="stat bg-base-200 rounded-box border border-base-300"><div className="stat-title">ROP</div><div className="stat-value text-base">{fmtNumber(inspectorItem.reorderPoint)}</div></div>
-                  <div className="stat bg-base-200 rounded-box border border-base-300"><div className="stat-title">AvgCost</div><div className="stat-value text-base">${fmtMoney(inspectorItem.avgCost)}</div></div>
+              </div>
+              <button className="btn btn-sm btn-primary" onClick={addItem}>Nuevo</button>
+              <button className="btn btn-ghost btn-sm" onClick={()=>setPaletteOpen(true)} title="Command Palette (⌘/Ctrl+K)"><Icon.Command className="w-4 h-4" /></button>
+              <div className="avatar placeholder"><div className="bg-base-200 text-base-content w-8 rounded-full ring-1 ring-base-300">IM</div></div>
+            </div>
+          </div>
+
+          {/* KPIs */}
+          <div className="max-w-[1800px] mx-auto px-4 pt-3">
+            <div className="grid gap-3 md:grid-cols-4">
+              <Card><div className="stat"><div className="stat-figure text-primary"><Icon.KPI className="w-6 h-6" /></div><div className="stat-title">Valor stock</div><div className="stat-value">${fmtMoney(valueTotal)}</div><div className="stat-desc">Costo promedio</div></div></Card>
+              <Card><div className="stat"><div className="stat-figure text-warning"><Icon.Alert className="w-6 h-6" /></div><div className="stat-title">Bajo stock</div><div className="stat-value">{fmtNumber(lowStock)}</div><div className="stat-desc">Por debajo ROP</div></div></Card>
+              <Card><div className="stat"><div className="stat-figure text-info"><Icon.Box className="w-6 h-6" /></div><div className="stat-title">Ítems</div><div className="stat-value">{fmtNumber(inv.items.length)}</div><div className="stat-desc">Categorías {fmtNumber(Array.from(new Set(inv.items.map(i=>i.category))).length)}</div></div></Card>
+              <Card><div className="stat"><div className="stat-figure text-accent"><Icon.Layers className="w-6 h-6" /></div><div className="stat-title">Movimientos</div><div className="stat-value">{fmtNumber(inv.txs.length)}</div><div className="stat-desc">Historial total</div></div></Card>
+            </div>
+          </div>
+
+          {/* MAIN + RIGHT INSPECTOR */}
+          <div className="max-w-[1800px] mx-auto px-4 pb-6 grid grid-cols-1 xl:grid-cols-[minmax(600px,1fr)_420px] gap-4">
+            {/* MAIN */}
+            <main className="space-y-4 min-w-0">
+              {/* Toolbar de la sección */}
+              <Card bodyClass="p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="font-semibold capitalize">{tab}</div>
+                  <div className="flex-1" />
+                  {tab === "inventory" && (
+                    <>
+                      <div className="join">
+                        <select className="select select-sm select-bordered join-item" value={filterLoc} onChange={e=>setFilterLoc(e.target.value)}>
+                          <option value="">Loc: todas</option>
+                          {inv.locations.map(l => <option key={l.id} value={l.id}>{l.code}</option>)}
+                        </select>
+                        <select className="select select-sm select-bordered join-item" value={filterCat} onChange={e=>setFilterCat(e.target.value)}>
+                          <option value="">Cat: todas</option>
+                          {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                      </div>
+                      <div className="dropdown dropdown-end">
+                        <div tabIndex={0} role="button" className="btn btn-sm btn-ghost gap-2"><Icon.Density className="w-4 h-4" /> Densidad</div>
+                        <ul className="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-44">
+                          {["ultra","compact","cozy","roomy"].map(d => (
+                            <li key={d}><button className={density===d?"active":""} onClick={()=>setDensity(d)}>{d}</button></li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="dropdown dropdown-end">
+                        <div tabIndex={0} role="button" className="btn btn-sm btn-ghost gap-2"><Icon.Columns className="w-4 h-4" /> Columnas</div>
+                        <ul className="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-64">
+                          {Object.keys(cols).map(k => (
+                            <li key={k}>
+                              <label className="label cursor-pointer justify-start gap-2">
+                                <input type="checkbox" className="checkbox checkbox-xs" checked={cols[k]} onChange={()=>setCols(x=>({...x, [k]:!x[k]}))} />
+                                {k}
+                              </label>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="join">
+                        <button className="btn btn-sm join-item" onClick={exportInventory}><Icon.Download className="w-4 h-4" /></button>
+                        <button className="btn btn-sm join-item" onClick={exportTxs}><Icon.Doc className="w-4 h-4" /></button>
+                        <label className="btn btn-sm join-item gap-1">
+                          <Icon.Upload className="w-4 h-4" />
+                          <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={(e)=>onImport(e.target.files?.[0])} />
+                          Import
+                        </label>
+                      </div>
+                      <button className="btn btn-sm" onClick={()=>document.getElementById('dock-actions')?.showModal()}>Acciones</button>
+                      <button className="btn btn-ghost btn-sm" onClick={()=>setInspectorOpen(o=>!o)}>{inspectorOpen?"Ocultar inspector":"Mostrar inspector"}</button>
+                    </>
+                  )}
                 </div>
-                <div className="mt-3">
-                  <div className="font-medium mb-1">Lotes (FEFO)</div>
-                  <div className="rounded-box border border-base-300 overflow-auto">
-                    <table className="table table-xs">
-                      <thead className="bg-base-100 sticky top-0"><tr><th>Lote</th><th>Ubic.</th><th>Qty</th><th>Vence</th></tr></thead>
+              </Card>
+
+              {/* Tab panes */}
+              {tab === "inventory" && (
+                <Card>
+                  <div className="mt-0 overflow-auto rounded-box border border-base-300" style={{ maxHeight: H_MAIN }}>
+                    <table className="table table-sm">
+                      <thead className="sticky top-0 bg-base-100/95 backdrop-blur z-10">
+                        <tr>
+                          {cols.sku && <SortHead id="sku" className="w-[120px]">SKU</SortHead>}
+                          {cols.name && <SortHead id="name">Nombre</SortHead>}
+                          {cols.cat && <SortHead id="cat" className="w-[140px]">Cat</SortHead>}
+                          {cols.stock && <SortHead id="stock" className="w-[220px]">OnHand · ROP</SortHead>}
+                          {cols.avg && <SortHead id="avg" className="w-[110px]">AvgCost</SortHead>}
+                          {cols.val && <SortHead id="val" className="w-[120px]">Valor</SortHead>}
+                          {cols.actions && <th className="w-[360px]">Acciones</th>}
+                        </tr>
+                      </thead>
                       <tbody>
-                        {sortFEFO(inspectorItem.batches).map(b => {
-                          const d = b.expiry ? Math.ceil((new Date(b.expiry).getTime() - Date.now())/86400000) : null;
-                          const tone = d==null ? "badge-ghost" : d<=3 ? "badge-error" : d<=7 ? "badge-warning" : "badge-info";
+                        {sortedItems.map(it => {
+                          const on = computeOnHand(it, filterLoc || undefined);
+                          const rop = it.reorderPoint || 0;
+                          const val = round(on * (Number(it.avgCost) || 0), 2);
+                          const low = on <= rop;
+                          const progress = Math.min(100, pct(on, Math.max(rop, on || 1)));
+                          const cls = progress >= 100 ? "progress-success" : progress >= 60 ? "progress-info" : progress >= 30 ? "progress-warning" : "progress-error";
                           return (
-                            <tr key={b.id}>
-                              <td className="font-mono">{b.lot || "(s/n)"}</td>
-                              <td>{(inv.locations.find(l => l.id===b.locationId)?.code)||b.locationId}</td>
-                              <td>{fmtNumber(b.qty)}</td>
-                              <td>{b.expiry ? <span className={cn("badge badge-sm", tone)}>{b.expiry} · {d}d</span> : <span className="opacity-60">—</span>}</td>
+                            <tr key={it.id} className={cn("hover", rowPad)}>
+                              {cols.sku && <td className="font-mono whitespace-nowrap">{it.sku}</td>}
+                              {cols.name && (
+                                <td className="truncate max-w-[360px]">
+                                  <button className="link link-hover" onClick={()=>{ setInspectorId(it.id); setInspectorOpen(true); }} title="Ver detalle">{it.name}</button>
+                                  {low && <span className="badge badge-warning ml-2">Bajo</span>}
+                                </td>
+                              )}
+                              {cols.cat && <td>{it.category}</td>}
+                              {cols.stock && (
+                                <td>
+                                  <div className="text-xs flex justify-between"><span>{fmtNumber(on)} {it.uom}</span><span>ROP {fmtNumber(rop)}</span></div>
+                                  <progress className={cn("progress w-full", cls)} value={progress} max="100" />
+                                </td>
+                              )}
+                              {cols.avg && <td>${fmtMoney(it.avgCost)}</td>}
+                              {cols.val && <td>${fmtMoney(val)}</td>}
+                              {cols.actions && (
+                                <td className="whitespace-nowrap">
+                                  <div className="join">
+                                    <button className="btn btn-xs join-item" onClick={()=>{ setPrefill({ kind:"receive", ts:Date.now(), data:{ itemId:it.id, unitCost:it.avgCost||"", locationId:inv.locations[0]?.id||"", supplierId: it.primarySupplierId||"" }}); document.getElementById('dock-actions')?.showModal(); }}>Recibir</button>
+                                    <button className="btn btn-xs join-item" onClick={()=>{ setPrefill({ kind:"sell", ts:Date.now(), data:{ itemId:it.id, locationId:inv.locations[0]?.id||"" }}); document.getElementById('dock-actions')?.showModal(); }}>Vender</button>
+                                    <button className="btn btn-xs join-item" onClick={()=>{ setPrefill({ kind:"adjust", ts:Date.now(), data:{ itemId:it.id, locationId:inv.locations[0]?.id||"" }}); document.getElementById('dock-actions')?.showModal(); }}>Ajuste</button>
+                                    <button className="btn btn-xs join-item" onClick={()=>{ setPrefill({ kind:"transfer", ts:Date.now(), data:{ itemId:it.id, srcLocationId:inv.locations[0]?.id||"", dstLocationId:inv.locations[1]?.id||"" }}); document.getElementById('dock-actions')?.showModal(); }}>Transferir</button>
+                                    <button className="btn btn-xs btn-ghost join-item" onClick={()=>deleteItem(it.id)}>Eliminar</button>
+                                  </div>
+                                </td>
+                              )}
                             </tr>
                           );
                         })}
-                        {!inspectorItem.batches?.length && <tr><td colSpan={4} className="opacity-60">Sin lotes</td></tr>}
+                        {!sortedItems.length && <tr><td colSpan={7} className="opacity-60">Sin resultados</td></tr>}
                       </tbody>
                     </table>
                   </div>
-                </div>
-              </div>
-            )}
-          </Card>
-        </aside>
-      </div>
+                </Card>
+              )}
 
-      {/* Footer / Status bar */}
-      <div className="sticky bottom-0 z-30 border-t border-base-300 bg-base-100/80 backdrop-blur px-4 py-2">
-        <div className="max-w-[1800px] mx-auto flex items-center justify-between text-xs opacity-80">
-          <div className="flex items-center gap-3">
-            <span>Vista: <b className="uppercase">{tab}</b></span>
-            <span>Filtro loc: <b>{filterLoc ? (inv.locations.find(l=>l.id===filterLoc)?.code) : "todas"}</b></span>
-            <span>Densidad: <b>{density}</b></span>
-            <span>Orden: <b>{sort.key}/{sort.dir}</b></span>
-            <span>Undo: <b>{hist.past.length}</b> · Redo: <b>{hist.future.length}</b></span>
+              {tab === "movements" && (
+                <Card>
+                  <div className="overflow-auto rounded-box border border-base-300" style={{ maxHeight: H_MAIN }}>
+                    <table className="table table-sm">
+                      <thead className="sticky top-0 bg-base-100/95 backdrop-blur z-10">
+                        <tr><th className="w-[200px]">Fecha</th><th className="w-[110px]">Tipo</th><th className="w-[130px]">SKU</th><th className="w-[90px]">Cant</th><th className="w-[200px]">Loc</th><th>Detalle</th></tr>
+                      </thead>
+                      <tbody>
+                        {inv.txs.slice(0, 1000).map(t => {
+                          const it = inv.items.find(i => i.id === t.itemId);
+                          const tone = t.type==="purchase"?"badge-info":t.type==="sale"?"badge-success":t.type==="adjust"?"badge-warning":"badge-ghost";
+                          return (
+                            <tr key={t.id}>
+                              <td className="whitespace-nowrap">{new Date(t.ts).toLocaleString()}</td>
+                              <td><span className={cn("badge", tone)}>{t.type}</span></td>
+                              <td className="font-mono">{it?.sku || t.itemId}</td>
+                              <td>{t.qty ?? t.delta}</td>
+                              <td>{t.locationId || `${t.srcLocationId || ""}→${t.dstLocationId || ""}`}</td>
+                              <td className="truncate max-w-[520px]">
+                                {t.type === "purchase" && <>${fmtMoney(t.unitCost)} · {t.lot || "(s/n)"} {t.expiry ? `· vence ${t.expiry}` : ""}</>}
+                                {t.type === "sale" && <>COGS ${fmtMoney(t.cogs)} {t.ref ? `· ref ${t.ref}` : ""}</>}
+                                {t.type === "adjust" && <>{t.reason || "ajuste"}</>}
+                                {t.type === "transfer" && <>de {t.srcLocationId} a {t.dstLocationId}</>}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        {!inv.txs.length && <tr><td colSpan={6} className="opacity-60">Sin movimientos</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              )}
+
+              {tab === "orders" && (
+                <Card>
+                  <div className="flex items-center justify-between">
+                    <div className="font-semibold flex items-center gap-2"><Icon.Cart className="w-4 h-4" /> Sugerencias de compra</div>
+                    <div className="opacity-70 text-sm">{computeReorder(inv.items).length} partidas</div>
+                  </div>
+                  <div className="mt-2 space-y-3">
+                    {(() => {
+                      const suggestions = computeReorder(inv.items);
+                      const bySup = new Map();
+                      for (const s of suggestions) { const k = s.supplierId || "__NA__"; if (!bySup.has(k)) bySup.set(k, []); bySup.get(k).push(s); }
+                      const entries = Array.from(bySup.entries());
+                      return entries.length ? entries.map(([supId, list]) => (
+                        <div key={supId} className="p-2 rounded-box border border-base-300 bg-base-100/70">
+                          <div className="flex items-center justify-between">
+                            <div className="font-medium">Proveedor: {inv.suppliers.find(s => s.id === supId)?.name || "(Sin asignar)"}</div>
+                            <button className="btn btn-xs" onClick={() => {
+                              for (const s of list) {
+                                const it = inv.items.find(i => i.id === s.id);
+                                if (!it) continue;
+                                receive({ itemId: it.id, qty: s.suggestQty, unitCost: it.avgCost || 1, locationId: inv.locations[0]?.id, lot: `PO-${Date.now()}`, expiry: "", supplierId: supId });
+                              }
+                            }}>Recibir (rápido)</button>
+                          </div>
+                          <div className="overflow-auto mt-2">
+                            <table className="table table-xs">
+                              <thead><tr><th>SKU</th><th>Nombre</th><th>OnHand</th><th>ROP</th><th>Sugerido</th></tr></thead>
+                              <tbody>
+                                {list.map(s => (<tr key={s.id}><td className="font-mono">{s.sku}</td><td className="truncate max-w-[360px]" title={s.name}>{s.name}</td><td>{fmtNumber(s.onHand)}</td><td>{fmtNumber(s.reorderPoint)}</td><td>{fmtNumber(s.suggestQty)}</td></tr>))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )) : <div className="opacity-60">Sin sugerencias de reabastecimiento</div>;
+                    })()}
+                  </div>
+                </Card>
+              )}
+
+              {tab === "reports" && (
+                <Card>
+                  <div className="font-semibold mb-2">Resumen (30 días)</div>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <div className="stat bg-base-200 rounded-box border border-base-300"><div className="stat-title">Valor stock</div><div className="stat-value">${fmtMoney(valueTotal)}</div><div className="stat-desc">Costo promedio</div></div>
+                    <div className="stat bg-base-200 rounded-box border border-base-300"><div className="stat-title">COGS</div><div className="stat-value">${fmtMoney(inv.txs.filter(t=>t.type==="sale").reduce((s,t)=>s+(t.cogs||0),0))}</div><div className="stat-desc">Últimas 4 semanas</div></div>
+                    <div className="stat bg-base-200 rounded-box border border-base-300"><div className="stat-title">Movimientos</div><div className="stat-value">{fmtNumber(inv.txs.length)}</div><div className="stat-desc">Historial total</div></div>
+                  </div>
+                </Card>
+              )}
+            </main>
+
+            {/* RIGHT INSPECTOR */}
+            <aside className={cn("space-y-4 transition-all", inspectorOpen ? "opacity-100" : "opacity-0 pointer-events-none")}>
+              <Card bodyClass="p-4">
+                {!inspectorItem ? (
+                  <div className="text-sm opacity-60" style={{ minHeight: "calc(100vh - 280px)" }}>
+                    Selecciona un artículo (click en el nombre) para ver detalle FEFO, lotes y ubicaciones.
+                  </div>
+                ) : (
+                  <div style={{ maxHeight: "calc(100vh - 280px)", overflow: "auto" }}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-xs opacity-70 font-mono">{inspectorItem.sku}</div>
+                        <div className="font-semibold truncate" title={inspectorItem.name}>{inspectorItem.name}</div>
+                      </div>
+                      <button className="btn btn-ghost btn-xs" onClick={()=>setInspectorId("")}>Limpiar</button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 mt-2">
+                      <div className="stat bg-base-200 rounded-box border border-base-300"><div className="stat-title">OnHand</div><div className="stat-value text-base">{fmtNumber(computeOnHand(inspectorItem))} {inspectorItem.uom}</div></div>
+                      <div className="stat bg-base-200 rounded-box border border-base-300"><div className="stat-title">ROP</div><div className="stat-value text-base">{fmtNumber(inspectorItem.reorderPoint)}</div></div>
+                      <div className="stat bg-base-200 rounded-box border border-base-300"><div className="stat-title">AvgCost</div><div className="stat-value text-base">${fmtMoney(inspectorItem.avgCost)}</div></div>
+                    </div>
+
+                    <div role="tablist" className="tabs tabs-boxed mt-3">
+                      <a role="tab" className="tab tab-active">Lotes</a>
+                      {/* Espacio para tabs futuras: Actividad, Proveedor, etc. */}
+                    </div>
+                    <div className="rounded-box border border-base-300 overflow-auto mt-2">
+                      <table className="table table-xs">
+                        <thead className="bg-base-100 sticky top-0"><tr><th>Lote</th><th>Ubicación</th><th>Qty</th><th>Vence</th></tr></thead>
+                        <tbody>
+                          {sortFEFO(inspectorItem.batches).map(b => {
+                            const d = b.expiry ? Math.ceil((new Date(b.expiry).getTime() - Date.now())/86400000) : null;
+                            const tone = d==null ? "badge-ghost" : d<=3 ? "badge-error" : d<=7 ? "badge-warning" : "badge-info";
+                            return (
+                              <tr key={b.id}>
+                                <td className="font-mono">{b.lot || "(s/n)"}</td>
+                                <td>{(inv.locations.find(l => l.id===b.locationId)?.code)||b.locationId}</td>
+                                <td>{fmtNumber(b.qty)}</td>
+                                <td>{b.expiry ? <span className={cn("badge badge-sm", tone)}>{b.expiry} · {d}d</span> : <span className="opacity-60">—</span>}</td>
+                              </tr>
+                            );
+                          })}
+                          {!inspectorItem.batches?.length && <tr><td colSpan={4} className="opacity-60">Sin lotes</td></tr>}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="mt-3">
+                      <div className="font-medium mb-1 flex items-center gap-2"><Icon.Alert className="w-4 h-4" /> Alertas relacionadas</div>
+                      <ul className="menu menu-xs rounded-box border border-base-300 bg-base-100/70">
+                        {expiryAlerts.filter(a=>a.itemId===inspectorItem.id).map(a => (
+                          <li key={`${a.itemId}-${a.lot}`}>{a.name} · {a.lot || "(s/n)"} <span className="badge badge-ghost">{a.days}d</span></li>
+                        ))}
+                        {!expiryAlerts.some(a=>a.itemId===inspectorItem.id) && <li className="opacity-60">Sin alertas para este artículo</li>}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+              </Card>
+            </aside>
           </div>
-          <div>v2.5 PRO+</div>
         </div>
       </div>
+
+      {/* DOCK: Acciones rápidas */}
+      <dialog id="dock-actions" className="modal">
+        <div className="modal-box max-w-5xl">
+          <div className="flex items-center justify-between mb-2">
+            <div className="font-semibold">Acciones rápidas</div>
+            <form method="dialog"><button className="btn btn-ghost btn-sm">Cerrar</button></form>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+            <QuickReceive {...{ items: inv.items, locations: inv.locations, suppliers: inv.suppliers, receive, prefill }} />
+            <QuickSell {...{ items: inv.items, locations: inv.locations, sell, prefill }} />
+            <QuickAdjust {...{ items: inv.items, locations: inv.locations, adjust, prefill }} />
+            <QuickTransfer {...{ items: inv.items, locations: inv.locations, transfer, prefill }} />
+          </div>
+        </div>
+        <form method="dialog" className="modal-backdrop"><button>close</button></form>
+      </dialog>
 
       {/* Command Palette */}
       {paletteOpen && (
@@ -935,13 +888,14 @@ export default function InventoryManagerPro() {
           <div className="absolute inset-0 bg-black/30" onClick={()=>setPaletteOpen(false)} />
           <div className="absolute left-1/2 top-24 -translate-x-1/2 w-[680px] max-w-[95vw]">
             <div className="rounded-2xl border border-base-300 shadow-xl bg-base-100">
-              <div className="p-2 border-b border-base-300">
+              <div className="p-2 border-b border-base-300 flex items-center gap-2">
+                <Icon.Command className="w-4 h-4 opacity-70" />
                 <input autoFocus value={paletteQuery} onChange={e=>setPaletteQuery(e.target.value)} placeholder="Escribe para buscar… (Esc para cerrar)"
                   onKeyDown={e=>{ if (e.key==="Escape") setPaletteOpen(false); }}
                   className="input input-sm input-ghost w-full" />
               </div>
               <div className="max-h-[60vh] overflow-auto">
-                {["Acciones","Vistas","Exportar","UI","Artículos"].map(group => {
+                {["Acciones","Vistas","Exportar","Artículos"].map(group => {
                   const groupItems = filteredPalette.filter(x=>x.group===group);
                   if (!groupItems.length) return null;
                   return (
@@ -972,13 +926,32 @@ export default function InventoryManagerPro() {
   );
 }
 
-/* ===================== Acciones rápidas (con PREFILL) ===================== */
+/* ===================== CSV helpers ===================== */
+const toCSV = (rows, headers) => {
+  const esc = (v) => {
+    if (v == null) return "";
+    const s = String(v).replace(/"/g, '""');
+    return /[",\n]/.test(s) ? `"${s}"` : s;
+  };
+  const head = headers.map(h => esc(h.label)).join(",");
+  const body = rows.map(r => headers.map(h => esc(h.get(r))).join(",")).join("\n");
+  return head + "\n" + body;
+};
+function downloadText(filename, text) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ===================== Quick Actions ===================== */
 function QuickReceive({ items, locations, suppliers, receive, prefill }) {
   const [f, setF] = React.useState({ itemId: "", qty: "", unitCost: "", locationId: "", lot: "", expiry: "", supplierId: "" });
   React.useEffect(() => { if (prefill.kind === "receive" && prefill.data?.itemId) setF(x => ({ ...x, ...prefill.data })); }, [prefill]);
   return (
     <div className="p-2 rounded-box border border-base-300 bg-base-100/70">
-      <div className="font-medium mb-1">Recibir compra</div>
+      <div className="font-medium mb-1 flex items-center gap-2"><Icon.Download className="w-4 h-4" /> Recibir compra</div>
       <Field label="Artículo">
         <select className="select select-sm select-bordered" value={f.itemId} onChange={e => setF(x => ({ ...x, itemId: e.target.value }))}>
           <option value="">—</option>
@@ -1016,7 +989,7 @@ function QuickSell({ items, locations, sell, prefill }) {
   React.useEffect(() => { if (prefill.kind === "sell" && prefill.data?.itemId) setF(x => ({ ...x, ...prefill.data })); }, [prefill]);
   return (
     <div className="p-2 rounded-box border border-base-300 bg-base-100/70">
-      <div className="font-medium mb-1">Registrar venta</div>
+      <div className="font-medium mb-1 flex items-center gap-2"><Icon.Cart className="w-4 h-4" /> Registrar venta</div>
       <Field label="Artículo">
         <select className="select select-sm select-bordered" value={f.itemId} onChange={e => setF(x => ({ ...x, itemId: e.target.value }))}>
           <option value="">—</option>

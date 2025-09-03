@@ -146,6 +146,21 @@ export default function HeroRocketFox() {
               </BrowserWindow>
             </motion.div>
 
+            {/* Promo Anáhuac docked inside right column */}
+            <PromoAnahuac
+              variant="dock"
+              stickyWithin
+              palette="brand"           // o "nord"
+              size="tiny"
+              density="compact"
+              headline="Estudiantes Anáhuac"
+              subcopy="Descuento para estudiantes Anáhuac."
+              smartCollapse
+              collapseAfterMs={7000}
+              rememberClose
+              className="relative z-30 mx-auto mt-3 md:mt-4 w-full max-w-[min(100%,520px)] md:pr-6 lg:pr-10"
+            />
+
             {/* AppWindow — apilado en móvil; absoluto solo desde md */}
             <motion.div
               initial={prefersReduced ? undefined : { opacity: 0, y: 10 }}
@@ -159,11 +174,6 @@ export default function HeroRocketFox() {
           </div>
         </div>
       </motion.div>
-
-      {/* Promo Anáhuac */}
-      <div className="px-4 sm:px-6">
-        <PromoAnahuac />
-      </div>
 
       {/* Ribbon inferior */}
       <div className="relative z-10 mx-auto mt-10 md:mt-12 max-w-7xl px-4 sm:px-6">

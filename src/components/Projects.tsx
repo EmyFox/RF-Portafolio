@@ -212,7 +212,7 @@ function ProjectCard({ p, reducedMotion, onKeyOpen, onDemoClick, highlighted }: 
 
             {/* Actions */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              {["nutrition","inventory"].includes(p.key) ? (
+              { ["nutrition","inventory","social"].includes(p.key) ? (
                 <button onClick={() => onDemoClick ? onDemoClick(p) : null} className="btn btn-primary btn-sm gap-2" aria-label={`Demo de ${p.title}`}>
                   <ExternalLink className="h-4 w-4" /> Demo
                 </button>
@@ -220,7 +220,7 @@ function ProjectCard({ p, reducedMotion, onKeyOpen, onDemoClick, highlighted }: 
                 <a href={p.links.demo} className="btn btn-primary btn-sm gap-2" aria-label={`Demo de ${p.title}`}>
                   <ExternalLink className="h-4 w-4" /> Demo
                 </a>
-              )}
+              ) }
               <a href={p.links.case} className="btn btn-ghost btn-sm gap-2" aria-label={`Case study de ${p.title}`}>
                 <FileText className="h-4 w-4" /> Case study
               </a>
@@ -324,6 +324,23 @@ export default function Projects() {
     } catch (err: any) {
       console.error("Failed loading InventoryManagerPro demo:", err);
       setDemoError("No se pudo cargar el demo de inventarios.");
+    } finally {
+      setDemoLoading(false);
+    }
+  }, []);
+
+  const loadSocialDemo = useCallback(async () => {
+    setDemoError(null);
+    setDemoLoading(true);
+    try {
+      // @ts-ignore: runtime-only module
+  const mod = await import("./redsocial/demosocial");
+      const Comp = (mod as any).SocialDemo || (mod as any).default;
+      setDemoComponent(() => (typeof Comp === "function" ? Comp : null));
+      setDemoMode('social');
+    } catch (err: any) {
+      console.error("Failed loading Social demo:", err);
+      setDemoError("No se pudo cargar el demo de red social.");
     } finally {
       setDemoLoading(false);
     }
@@ -471,7 +488,7 @@ export default function Projects() {
               )}
             </div>
           </div>
-        ) : demoMode === 'inventory' ? (
+  ) : demoMode === 'inventory' ? (
           <div className="mb-8">
             <div className="mb-4 flex items-center gap-2">
               <button className="btn btn-ghost btn-sm" onClick={() => { setDemoMode(null); setDemoComponent(null); setDemoError(null); }}>← Volver</button>
@@ -493,11 +510,33 @@ export default function Projects() {
               )}
             </div>
           </div>
+        ) : demoMode === 'social' ? (
+          <div className="mb-8">
+            <div className="mb-4 flex items-center gap-2">
+              <button className="btn btn-ghost btn-sm" onClick={() => { setDemoMode(null); setDemoComponent(null); setDemoError(null); }}>← Volver</button>
+              <h3 className="text-lg font-semibold">Demo: Red Social</h3>
+            </div>
+            <div className="rounded-lg border border-base-300 bg-base-100 p-0">
+              {demoLoading ? (
+                <div className="p-8 text-center">Cargando demo…</div>
+              ) : demoError ? (
+                <div className="p-6 text-sm text-center text-error">{demoError}</div>
+              ) : DemoComponent ? (
+                <div className="rounded-lg overflow-hidden">
+                  <DemoErrorBoundary>
+                    <DemoComponent />
+                  </DemoErrorBoundary>
+                </div>
+              ) : (
+                <div className="p-6 text-center rf-subtle">Presiona Demo para cargar la aplicación de red social.</div>
+              )}
+            </div>
+          </div>
   ) : layout === "grid" ? (
           <motion.div variants={container} initial="hidden" animate="show" role="list" className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
             <AnimatePresence>
               {filtered.map((p) => (
-  <ProjectCard key={p.key} p={p} reducedMotion={reducedMotion} onKeyOpen={onKeyOpen} onDemoClick={(proj: any) => { if (proj.key === 'nutrition') loadNutritionDemo(); if (proj.key === 'inventory') loadInventoryDemo(); }} highlighted={highlight === p.key} />
+  <ProjectCard key={p.key} p={p} reducedMotion={reducedMotion} onKeyOpen={onKeyOpen} onDemoClick={(proj: any) => { if (proj.key === 'nutrition') loadNutritionDemo(); if (proj.key === 'inventory') loadInventoryDemo(); if (proj.key === 'social') loadSocialDemo(); }} highlighted={highlight === p.key} />
               ))}
             </AnimatePresence>
           </motion.div>
@@ -506,7 +545,7 @@ export default function Projects() {
             <AnimatePresence>
               {filtered.map((p) => (
                 <div key={p.key} className="mb-8 break-inside-avoid">
-  <ProjectCard p={p} reducedMotion={reducedMotion} onKeyOpen={onKeyOpen} onDemoClick={(proj: any) => { if (proj.key === 'nutrition') loadNutritionDemo(); if (proj.key === 'inventory') loadInventoryDemo(); }} highlighted={highlight === p.key} />
+  <ProjectCard p={p} reducedMotion={reducedMotion} onKeyOpen={onKeyOpen} onDemoClick={(proj: any) => { if (proj.key === 'nutrition') loadNutritionDemo(); if (proj.key === 'inventory') loadInventoryDemo(); if (proj.key === 'social') loadSocialDemo(); }} highlighted={highlight === p.key} />
                 </div>
               ))}
             </AnimatePresence>

@@ -61,10 +61,9 @@ export default function Navbar() {
 
   const nav = useMemo(
     () => [
-      { href: "#services", label: "Servicios" },
-      { href: "#projects", label: "Proyectos" },
-      { href: "#clients", label: "Clientes" },
-      { href: "#about", label: "Nosotros" },
+  { href: "#projects", label: "Proyectos" },
+  { href: "#about", label: "Nosotros" },
+  { href: "#contact", label: "Contacto" },
     ],
     []
   );
@@ -93,7 +92,7 @@ export default function Navbar() {
         {/* Brand */}
         <div className="flex items-center gap-2 py-3">
           <a
-            href="#home"
+            href="#main"
             className="btn btn-ghost px-2 text-lg md:text-xl font-black tracking-tight"
             aria-label="RocketFox — Inicio"
           >
