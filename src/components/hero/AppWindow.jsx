@@ -81,6 +81,13 @@ function ParallaxCard({ children, className = "", maxTilt = 10 }) {
   const srx = useSpring(rx, { stiffness: 180, damping: 16, mass: 0.2 });
   const sry = useSpring(ry, { stiffness: 180, damping: 16, mass: 0.2 });
   const ticking = useRef(false);
+  const rectRef = useRef(null);
+
+  useEffect(() => {
+    const el = ref?.current || null;
+    // ref may not be attached yet; we'll observe when mounted via ResizeObserver on the element
+    return () => {};
+  }, []);
 
   useEffect(() => {
     if (prefersReduced) return;
@@ -92,9 +99,11 @@ function ParallaxCard({ children, className = "", maxTilt = 10 }) {
       if (ticking.current) return;
       ticking.current = true;
       requestAnimationFrame(() => {
-        const r = el.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width;
-        const py = (e.clientY - r.top) / r.height;
+  // use cached rect when available to avoid layout thrash
+  const r = rectRef.current || el.getBoundingClientRect();
+  if (!rectRef.current) rectRef.current = r;
+  const px = (e.clientX - r.left) / r.width;
+  const py = (e.clientY - r.top) / r.height;
         rx.set((py - 0.5) * -2 * maxTilt);
         ry.set((px - 0.5) * 2 * maxTilt);
         ticking.current = false;

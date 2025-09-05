@@ -12,7 +12,7 @@ export default function Contact() {
   const agenda = "https://cal.com/rocketfox/30min"; // o tu link real
   const cvUrl = "/cv.pdf"; // pon aquí tu CV real
 
-  const copy = async (text) => {
+  const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);

@@ -158,7 +158,7 @@ export default function HeroRocketFox() {
               smartCollapse
               collapseAfterMs={7000}
               rememberClose
-              className="relative z-30 mx-auto mt-3 md:mt-4 w-full max-w-[min(100%,520px)] md:pr-6 lg:pr-10"
+              className="relative z-30 mx-auto mt-3 md:mt-4 w-full max-w-[min(100%,390px)] md:pr-6 lg:pr-10"
             />
 
             {/* AppWindow — apilado en móvil; absoluto solo desde md */}
@@ -180,9 +180,16 @@ export default function HeroRocketFox() {
         <div className="rounded-2xl border border-base-300/60 dark:border-white/10 bg-base-100 p-3 sm:p-4">
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center justify-between gap-3 sm:gap-4">
             <div className="flex items-center gap-3 text-[13px] sm:text-sm">
-              <div className="avatar">
-                <div className="w-8 rounded-full ring ring-primary ring-offset-2 ring-offset-base-100">
-                  <img src="https://api.dicebear.com/9.x/pixel-art/svg?seed=rocketfox" alt="Avatar" />
+              <div className="flex items-center gap-4">
+                <div className="avatar">
+                  <div className="w-24 h-24 rounded-full ring ring-primary ring-offset-2 ring-offset-base-100 overflow-hidden">
+                    <img src={new URL("../assets/yo.png", import.meta.url).href} alt="Emiliano L. Avatar" className="object-cover w-full h-full" />
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="font-bold text-lg">Emiliano L.</span>
+                  <span className="text-sm opacity-80">Estudiante de Ingeniería Industrial<br/>Universidad Anáhuac Xalapa</span>
+                  <img src="https://www.anahuac.mx/veracruz/matrix/logomain-2022m.png" alt="Logo Anáhuac" className="h-10 w-auto mt-1" style={{maxWidth:'170px'}} />
                 </div>
               </div>
               <span className="opacity-80">¿Tienes dudas? Escríbeme a <strong>hola@rocketfox.dev</strong></span>
@@ -266,6 +273,37 @@ function AnimatedCodeHypno({ prefersReduced = false, speed = "fast" }) {
 
   const bufferRef = useRef("");
   useEffect(() => { bufferRef.current = buffer; }, [buffer]);
+
+  // Batch DOM updates: flush state at most once per frame
+  const flushRafRef = useRef(0);
+  const flush = () => {
+    if (flushRafRef.current) return;
+    flushRafRef.current = requestAnimationFrame(() => {
+      flushRafRef.current = 0;
+      const buf = bufferRef.current;
+      // Prefer directly updating the code DOM to avoid frequent React renders.
+      const el = codeRef.current;
+      if (el) {
+        const theme = (scenes[sceneIdxRef.current]?.theme) || "js";
+        const lines = (buf || "").split("\n");
+        el.innerHTML = lines
+          .map((ln, i) => `<span class="rf-line ${i === lines.length - 1 ? "active" : ""}">${highlight(ln, theme) || " "}</span>`)
+          .join("") + (prefersReduced ? "" : '<span class="rf-caret" />');
+        // auto-scroll nearest overflow container
+        const sc = scrollRef.current?.closest("[class*='overflow-auto'], [class*='overflow-scroll']");
+        if (sc) sc.scrollTop = 1e9;
+      } else {
+        // fallback to react state if DOM ref not yet available
+        _setBuffer(buf);
+      }
+    });
+  };
+  const _setBuffer = (val) => setBuffer(val);
+  const writeBuffer = (next) => { bufferRef.current = next; flush(); };
+  const appendBuffer = (str) => { if (!str) return; bufferRef.current = (bufferRef.current || "") + str; flush(); };
+
+  // ref to the code element for direct DOM updates
+  const codeRef = useRef(null);
 
   // StrictMode guards
   const runIdRef = useRef(Symbol("run"));
@@ -512,7 +550,7 @@ console.log("Listo");`
 
     const timersRef = { t: null, interval: null };
 
-    const clearTimers = () => {
+  const clearTimers = () => {
       if (timersRef.t) { clearTimeout(timersRef.t); timersRef.t = null; }
       if (timersRef.interval) { clearInterval(timersRef.interval); timersRef.interval = null; }
     };
@@ -544,7 +582,7 @@ console.log("Listo");`
         const ch = full[pos];
         const more = pos + 1 < full.length;
 
-        setBuffer((prev) => prev + (ch ?? ""));
+  appendBuffer(ch ?? "");
         setCursor(pos + 1);
 
         if (more) {
@@ -567,7 +605,7 @@ console.log("Listo");`
         const doBack = () => {
           if (runIdRef.current !== runId) return;
           if (left > 0) {
-            setBuffer((prev) => prev.slice(0, -1));
+            writeBuffer(bufferRef.current.slice(0, -1));
             left -= 1;
             seg._left = left;
             timersRef.t = setTimeout(doBack, ms(16 + Math.random() * 8));
@@ -609,7 +647,7 @@ console.log("Listo");`
           }
           const lines = baseLines.slice();
           lines[lines.length - 1] = frames[fi++];
-          setBuffer(lines.join("\n"));
+      writeBuffer(lines.join("\n"));
         }, ms(seg.perFrameMs || 200));
         return;
       }
@@ -620,30 +658,29 @@ console.log("Listo");`
   }, [prefersReduced, scenes, speed]);
   // ==== FIN BLOQUE CORRECTO ====
 
-  // Auto-scroll
+  // Auto-scroll only when rendering via React state (reduced motion path)
   useEffect(() => {
+    if (!prefersReduced) return;
     const el = scrollRef.current?.closest("[class*='overflow-auto'], [class*='overflow-scroll']");
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [buffer]);
-
-  const theme = (scenes[sceneIdx]?.theme) || "js";
-  const lines = useMemo(() => buffer.split("\n"), [buffer]);
-  const activeIdx = Math.max(0, lines.length - 1);
+    if (!el) return;
+    let raf = requestAnimationFrame(() => { el.scrollTop = 1e9; });
+    return () => cancelAnimationFrame(raf);
+  }, [buffer, prefersReduced]);
 
   return (
     <div ref={scrollRef} className="relative">
       <div aria-hidden className="rf-scan pointer-events-none" />
       <pre className="rf-pre font-mono text-[12px] sm:text-[13px] leading-6 opacity-90">
-        <code className="rf-code">
-          {lines.map((ln, i) => (
-            <span
-              key={i}
-              className={`rf-line ${i === activeIdx ? "active" : ""}`}
-              dangerouslySetInnerHTML={{ __html: highlight(ln, theme) || " " }}
-            />
-          ))}
-          {!prefersReduced && <span className="rf-caret" />}
-        </code>
+        {/* When reduced motion is enabled we render via React state once; otherwise the code is updated directly via codeRef to avoid frequent reconciliations. */}
+        {prefersReduced ? (
+          <code className="rf-code">
+            {buffer.split("\n").map((ln, i) => (
+              <span key={i} className={`rf-line` } dangerouslySetInnerHTML={{ __html: highlight(ln, theme) || " " }} />
+            ))}
+          </code>
+        ) : (
+          <code ref={codeRef} className="rf-code" />
+        )}
       </pre>
 
       <style>{`
@@ -659,6 +696,8 @@ console.log("Listo");`
           background: linear-gradient(180deg, #fb923c, #e879f9, #818cf8);
           animation: rfBlink 1s steps(1) infinite, rfHue 6s linear infinite;
         }
+        /* Contain layout to reduce reflow impact */
+        .rf-pre { contain: content; }
         @keyframes rfBlink { 50% { opacity: 0; } }
         @keyframes rfHue { 0% { filter:hue-rotate(0deg) } 100% { filter:hue-rotate(360deg) } }
 

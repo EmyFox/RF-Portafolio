@@ -1,557 +1,851 @@
-import React, { useMemo, useState, useCallback, useEffect } from "react";
+// OfertasWebConDemos.jsx — Vitrina PRO con microinteracciones, previews y microinteracciones
+// Stack: React + Tailwind + DaisyUI + Framer Motion + lucide-react
+// - Animaciones suaves respetando prefers-reduced-motion
+// - Tilt 3D SOLO en ofertas marcadas (mejor rendimiento)
+// - Previews 16:9 por oferta (placeholders listos para reemplazar)
+// - Panel de demo con skeleton shimmer + autoscroll
+// - Barra de herramientas con botones "shiny" y conteo animado
+
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
-  Users,
-  Salad,
-  Stethoscope,
-  Boxes,
-  ExternalLink,
-  Github,
+  BriefcaseBusiness,
+  Images,
+  ShoppingCart,
+  CalendarClock,
+  GraduationCap,
+  Globe,
+  ShieldCheck,
+  Clock,
+  MessageCircle,
   FileText,
+  ChevronDown,
+  ChevronRight,
   Filter,
+  Star,
+  Award,
+  Sparkles as SparklesIcon,
+  ExternalLink,
+  ArrowLeft,
+  LayoutList,
+  Play,
+  Search,
+  Users,
 } from "lucide-react";
-// Nutri demo will be loaded on demand to avoid build-time errors when optional deps (recharts) are missing.
 
-/* ======================= DATA ======================= */
-const PROJECTS = [
+/* ======================= OFERTAS (para vender) ======================= */
+const OFFERS = [
   {
-    key: "social",
-    title: "Red social",
-    subtitle: "Foro / comunidad universitaria",
-    desc:
-      "Feed en tiempo real, perfiles, reacciones y moderación. Optimizada para Core Web Vitals y accesibilidad.",
+    key: "onepage",
+    title: "Tarjeta de presentación",
+    for: ["PYME", "Alumno"],
+    short: "Una sola página clara con tu info y botón a WhatsApp.",
+    benefits: [
+      "Te encuentran con datos correctos.",
+      "Contacto inmediato por WhatsApp.",
+      "Se ve bien en celular y PC.",
+    ],
+    includes: [
+      "1 página profesional",
+      "Quién eres, servicios, fotos",
+      "Botón WhatsApp + formulario simple",
+      "SEO básico + carga rápida",
+    ],
+    addons: ["Dominio y hosting (opcionales)", "Correo empresarial"],
+    time: "3–5 días",
+    priceFrom: 2800,
+    icon: BriefcaseBusiness,
+    highlight: "Rápido",
+    badgeTone: "badge-success",
+  demoKey: "onepage",
+    tilt: false,
+    preview: "https://picsum.photos/seed/onepage/960/540",
+  },
+  {
+    key: "catalogo",
+    title: "Catálogo sin carrito",
+    for: ["PYME"],
+    short: "Muestra productos/menú con fotos, precios y reseñas.",
+    benefits: [
+      "Tus clientes ven todo sin escribir mil mensajes.",
+      "Comparan precios y opciones fácil.",
+      "Ideal para restaurantes/tiendas locales.",
+    ],
+    includes: [
+      "5–8 secciones (inicio, productos, precios, reseñas, contacto)",
+      "Galería optimizada",
+      "Buscador y filtros simples",
+      "SEO básico + analíticos",
+    ],
+    addons: ["Dominio/hosting", "Reseñas moderadas", "Panel de edición simple"],
+    time: "1–2 semanas",
+    priceFrom: 6900,
+    icon: Images,
+    highlight: "Popular",
+    badgeTone: "badge-secondary",
+  demoKey: "catalog", // usamos demo base de catálogo
+    tilt: false,
+    preview: "https://picsum.photos/seed/catalogo/960/540",
+  },
+  {
+    key: "tienda",
+    title: "Tienda en línea",
+    for: ["PYME"],
+    short: "Carrito, cobros (Mercado Pago/Stripe) e inventario.",
+    benefits: [
+      "Vendes 24/7 con pagos seguros.",
+      "Recibos automáticos",
+      "Control de inventario y pedidos",
+    ],
+    includes: [
+      "Catálogo + carrito + checkout",
+      "Integración de pagos",
+      "Pedidos e inventario",
+      "Correos de confirmación/estado",
+    ],
+    addons: ["Envíos", "Conexión Meta/Redes", "Capacitación express"],
+    time: "2–4 semanas",
+    priceFrom: 12900,
+    icon: ShoppingCart,
+    highlight: "Completo",
+    badgeTone: "badge-accent",
+  demoKey: "store",
+    tilt: true,
+    preview: "https://picsum.photos/seed/tienda/960/540",
+  },
+  {
+    key: "reservas",
+    title: "Reservas y citas",
+    for: ["PYME"],
+    short: "Agenda online con recordatorios automáticos.",
+    benefits: [
+      "Menos mensajes para coordinar",
+      "Menos ausencias por recordatorios",
+      "Calendario claro para tu equipo",
+    ],
+    includes: [
+      "Calendario con horarios",
+      "Reserva por servicio/profesional",
+      "Recordatorios por correo",
+      "Panel simple para mover citas",
+    ],
+    addons: ["Recordatorio WhatsApp*", "Anticipo", "Multi-sucursal"],
+    time: "1–2 semanas",
+    priceFrom: 8900,
+    icon: CalendarClock,
+    highlight: "Organiza tu tiempo",
+    badgeTone: "badge-info",
+  demoKey: "reservas",
+    tilt: false,
+    preview: "https://picsum.photos/seed/reservas/960/540",
+  },
+  {
+    key: "portafolio",
+    title: "Portafolio / Alumno",
+    for: ["Alumno"],
+    short: "Tu CV online con proyectos y descarga de PDF.",
+    benefits: [
+      "Te presentas profesional y diferente",
+      "Compartible con reclutadores",
+      "Fácil de actualizar",
+    ],
+    includes: [
+      "Sobre mí, Habilidades, Proyectos, Contacto",
+      "Descarga de CV en PDF",
+      "SEO básico",
+      "Diseño responsive",
+    ],
+    addons: ["Dominio con tu nombre", "Correo profesional", "Blog personal"],
+    time: "2–4 días",
+    priceFrom: 1900,
+    icon: GraduationCap,
+    highlight: "Económico",
+    badgeTone: "badge-success",
+  demoKey: "portfolio",
+    tilt: false,
+    preview: "https://picsum.photos/seed/portafolio/960/540",
+  },
+  {
+    key: "nutricion",
+    title: "App de Nutrición",
+    for: ["PYME", "Alumno"],
+    short: "Registro de comidas, metas, plan semanal y panel pro.",
+    benefits: [
+      "Seguimiento claro de hábitos",
+      "Panel con métricas",
+      "Funciona offline (PWA)",
+    ],
+    includes: [
+      "Pacientes/Usuarios",
+      "Plan semanal",
+      "Métricas y reportes",
+      "PWA (funciona offline)",
+    ],
+    addons: ["Export PDF/CSV", "Roles y permisos (RBAC)"],
+    time: "1–2 semanas (demo base)",
+    priceFrom: 8900,
+    icon: Globe,
+    highlight: "Demo lista",
+    badgeTone: "badge-ghost",
+    demoKey: "nutrition",
+    tilt: true,
+    preview: "https://picsum.photos/seed/nutricion/960/540",
+  },
+  {
+    key: "minisocial",
+    title: "Mini red social / Comunidad",
+    for: ["PYME", "Alumno"],
+    short: "Perfiles básicos, posts y reacciones ligeras.",
+    benefits: [
+      "Crea comunidad alrededor de tu marca",
+      "Moderación simple",
+      "Escalable a social completa",
+    ],
+    includes: [
+      "Perfiles + feed básico",
+      "Publicar texto/foto",
+      "Likes y comentarios",
+      "Panel mini de moderación",
+    ],
+    addons: ["Auth por Google", "Reseñas/ratings", "Badges/gamificación"],
+    time: "1–2 semanas (MVP)",
+    priceFrom: 5900,
     icon: Users,
-    status: "Producción",
-    category: "Comunidad",
-    tags: ["React", "Tailwind", "Vite", "Firebase"],
-    metrics: [
-      { k: "LCP", v: "≤1.5s" },
-      { k: "A11y", v: "AA+" },
-    ],
-    links: { demo: "#social-demo", case: "#social-case", repo: "#social-repo" },
-    banner: "from-primary/15 via-primary/10 to-primary/5",
-  },
-  {
-    key: "nutrition",
-    title: "App Nutrición",
-    subtitle: "Paciente y área profesional",
-    desc:
-      "Registro de comidas, metas, plan semanal y panel para profesionales con métricas y seguimiento.",
-    icon: Salad,
-    status: "Beta",
-    category: "Salud",
-    tags: ["React", "Tailwind", "Framer Motion", "PWA"],
-    metrics: [
-      { k: "DAU", v: "—" },
-      { k: "Offline", v: "PWA" },
-    ],
-    links: { demo: "#nutrition-demo", case: "#nutrition-case", repo: "#nutrition-repo" },
-    banner: "from-secondary/15 via-secondary/10 to-secondary/5",
-  },
-  {
-    key: "med",
-    title: "Médico-Paciente",
-    subtitle: "Teleconsulta y expedientes",
-    desc:
-      "Agenda, historial clínico, notas SOAP y video. Roles y permisos, auditoría y exportes.",
-    icon: Stethoscope,
-    status: "En desarrollo",
-    category: "Salud",
-    tags: ["React", "Tailwind", "Auth", "RBAC"],
-    metrics: [
-      { k: "Seguridad", v: "RBAC" },
-      { k: "Export", v: "PDF/CSV" },
-    ],
-    links: { demo: "#medico-demo", case: "#medico-case", repo: "#medico-repo" },
-    banner: "from-accent/15 via-accent/10 to-accent/5",
-  },
-  {
-    key: "inventory",
-    title: "Gestión de inventarios",
-    subtitle: "Operaciones y almacén",
-    desc:
-      "Altas/bajas, lotes, códigos QR y tablero de existencias. Importación CSV y alertas.",
-    icon: Boxes,
-    status: "Producción",
-    category: "Operaciones",
-    tags: ["React", "Tailwind", "PWA", "Realtime"],
-    metrics: [
-      { k: "Stockout", v: "↓" },
-      { k: "Sync", v: "Tiempo real" },
-    ],
-    links: { demo: "#inventario-demo", case: "#inventario-case", repo: "#inventario-repo" },
-    banner: "from-info/15 via-info/10 to-info/5",
+    highlight: "Comunidad",
+    badgeTone: "badge-warning",
+  demoKey: "social",
+    tilt: true,
+    preview: "https://picsum.photos/seed/minisocial/960/540",
   },
 ];
 
-/* ======================= UTILS ======================= */
-const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.06 } } };
-const item = { hidden: { y: 10, opacity: 0 }, show: { y: 0, opacity: 1, transition: { duration: 0.45, ease: "easeOut" } } };
+/* ======== Comparador (Sí/No/Parcial) para visión rápida de alcance ======== */
+const COMPARISON = [
+  { key: "paginas", label: "Páginas incluidas" },
+  { key: "whatsapp", label: "Botón WhatsApp" },
+  { key: "form", label: "Formulario de contacto" },
+  { key: "galeria", label: "Galería de fotos" },
+  { key: "carrito", label: "Carrito y pagos" },
+  { key: "reservas", label: "Reservas/Agenda" },
+  { key: "blog", label: "Blog / Noticias" },
+  { key: "admin", label: "Edición de contenido" },
+  { key: "seo", label: "SEO básico" },
+];
 
-function StatusBadge({ status }: { status: string }) {
-  const map = { Producción: "badge-success", Beta: "badge-warning", "En desarrollo": "badge-info" };
-  const cls = (map as any)[status] || "badge-ghost";
-  return <span className={`badge ${cls} badge-sm shrink-0`}>{status}</span>;
+const COMPARISON_MATRIX: Record<string, Record<string, string>> = {
+  onepage:     { paginas: "1",    whatsapp: "Sí", form: "Sí", galeria: "Básica", carrito: "—", reservas: "—", blog: "—",        admin: "—",    seo: "Sí" },
+  catalogo:    { paginas: "5–8",  whatsapp: "Sí", form: "Sí", galeria: "Sí",     carrito: "—", reservas: "—", blog: "Opcional", admin: "Simple", seo: "Sí" },
+  tienda:      { paginas: "8–12", whatsapp: "Sí", form: "Sí", galeria: "Sí",     carrito: "Sí", reservas: "—", blog: "Opcional", admin: "Sí",     seo: "Sí" },
+  reservas:    { paginas: "4–6",  whatsapp: "Sí", form: "Sí", galeria: "—",      carrito: "Opc.", reservas: "Sí", blog: "—",     admin: "Sí",     seo: "Sí" },
+  portafolio:  { paginas: "3–5",  whatsapp: "Sí", form: "Sí", galeria: "Sí",     carrito: "—", reservas: "—", blog: "Opcional",  admin: "—",      seo: "Sí" },
+  nutricion:   { paginas: "6–10", whatsapp: "Sí", form: "Sí", galeria: "—",      carrito: "—", reservas: "—", blog: "—",         admin: "Sí",     seo: "Sí" },
+  minisocial:  { paginas: "4–6",  whatsapp: "Sí", form: "Sí", galeria: "Opc.",   carrito: "—", reservas: "—", blog: "Opcional",  admin: "Sí",     seo: "Sí" },
+};
+
+/* ======================= ErrorBoundary para DEMOS ======================= */
+class DemoErrorBoundary extends React.Component<React.PropsWithChildren<{}>, { hasError: boolean; error: any }> {
+  constructor(props: React.PropsWithChildren<{}>) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(err: any) {
+    return { hasError: true, error: err };
+  }
+  componentDidCatch(err: any) {
+    console.error("Demo render error", err);
+  }
+  render() {
+    if (this.state.hasError) {
+      return <div className="p-6 text-center text-error">Error al renderizar el demo.</div>;
+    }
+    return this.props.children;
+  }
 }
 
-function MetricCell({ k, v }: { k: string; v: string }) {
+/* ======================= Animations & helpers ======================= */
+const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.06 } } } as const;
+const item = { hidden: { y: 10, opacity: 0 }, show: { y: 0, opacity: 1, transition: { duration: 0.4, ease: "easeOut" } } } as const;
+const mxn = (n: number) => n.toLocaleString("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
+
+function Badge({ children, tone = "badge-ghost" }: { children: React.ReactNode; tone?: string }) {
+  return <span className={`badge ${tone} badge-sm`}>{children}</span>;
+}
+
+/* ======================= Efecto de fondo (Aurora) ======================= */
+function AuroraBackground() {
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) return null;
   return (
-    <div className="flex flex-col justify-center gap-1 p-3">
-      <div className="text-xs rf-subtle">{k}</div>
-      <div className="text-base font-semibold tracking-tight">{v}</div>
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      <motion.div
+        className="absolute -top-24 left-1/4 h-72 w-72 rounded-full blur-3xl"
+        style={{ background: "radial-gradient(40% 40% at 50% 50%, hsl(var(--p)/.35) 0%, transparent 80%)" }}
+        animate={{ x: [0, 40, -20, 0], y: [0, -20, 30, 0] }}
+        transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
+      />
+      <motion.div
+        className="absolute top-1/3 right-1/4 h-80 w-80 rounded-full blur-3xl"
+        style={{ background: "radial-gradient(40% 40% at 50% 50%, hsl(var(--s)/.35) 0%, transparent 80%)" }}
+        animate={{ x: [0, -30, 10, 0], y: [0, 20, -25, 0] }}
+        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+      />
+      <motion.div
+        className="absolute bottom-0 left-10 h-72 w-72 rounded-full blur-3xl"
+        style={{ background: "radial-gradient(40% 40% at 50% 50%, hsl(var(--a)/.30) 0%, transparent 80%)" }}
+        animate={{ x: [0, 20, -10, 0], y: [0, 10, -15, 0] }}
+        transition={{ duration: 22, repeat: Infinity, ease: "linear" }}
+      />
     </div>
   );
 }
 
-function useDebouncedValue<T>(value: T, delay = 400) {
-  const [debounced, setDebounced] = useState<T>(value);
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(id);
-  }, [value, delay]);
-  return debounced;
+/* ======================= Botón con brillo (shiny) ======================= */
+function ShinyButton({ className = "", children, ...props }: React.ComponentProps<'button'>) {
+  return (
+    <button
+      {...props}
+      className={`relative overflow-hidden btn ${className}`}
+    >
+      <span className="relative z-10 inline-flex items-center gap-2">{children}</span>
+      {/* sheen */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -inset-1 bg-gradient-to-r from-transparent via-white/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+        style={{ transform: "skewX(-20deg)" }}
+      />
+    </button>
+  );
 }
 
-function ProjectCard({ p, reducedMotion, onKeyOpen, onDemoClick, highlighted }: any) {
+/* ======================= Chips animadas ======================= */
+function SoftBadge({ children }: { children: React.ReactNode }) {
   return (
-    <motion.article
-      layout
-      whileHover={reducedMotion ? undefined : { y: -3 }}
-      className="group relative outline-none"
-      tabIndex={0}
-      role="article"
-      aria-labelledby={`title-${p.key}`}
-      onKeyDown={(e) => onKeyOpen(e, p.links.demo)}
-      id={`project-${p.key}`}
-    >
-      {/* Gradient border wrapper */}
-      <div
-        className={`relative rounded-2xl p-[1px] bg-gradient-to-br from-base-content/10 via-transparent to-base-content/10 dark:from-white/10 dark:to-white/10 ${
-          highlighted ? "ring-2 ring-secondary/50" : ""
-        }`}
-      >
-        {/* Tarjeta real */}
-        <div className="relative overflow-hidden rounded-2xl border border-base-300/70 dark:border-white/10 bg-base-200/60 shadow-lg backdrop-blur transition-shadow group-hover:shadow-xl focus-within:ring-2 focus-within:ring-primary/40">
-          {/* Top accent line (ahora dentro y clippeada) */}
-          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary/40 via-secondary/40 to-accent/40" />
+    <span className="inline-flex items-center gap-1 rounded-full border border-base-300/60 bg-base-100/60 px-2.5 py-1 text-xs">
+      <SparklesIcon className="h-3.5 w-3.5" /> {children}
+    </span>
+  );
+}
 
-          <div className="p-6 space-y-5">
-            {/* Header */}
-            <div className="flex min-w-0 items-start justify-between gap-3">
-              <div className="inline-flex min-w-0 items-center gap-3">
-                {/* Icon with gradient ring */}
-                <span className="relative inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl">
-                  <span
-                    className="absolute -inset-[1px] rounded-xl bg-gradient-to-br from-primary/40 to-accent/40 opacity-60"
-                    aria-hidden
-                  />
-                  <span className="relative inline-grid h-full w-full place-items-center rounded-xl bg-base-100 ring-1 ring-base-300/70 dark:ring-white/10">
-                    <p.icon className="h-5 w-5 opacity-80" />
-                  </span>
+/* ======================= Cards ======================= */
+function OfferCard({ data, reducedMotion, onOpenDemo }: { data: any; reducedMotion: boolean; onOpenDemo: (key: string) => void; }) {
+  const Icon = data.icon || BriefcaseBusiness;
+
+  const Card = (
+    <div className="relative rounded-2xl p-[1px] bg-gradient-to-br from-base-content/10 via-transparent to-base-content/10 dark:from-white/10 dark:to-white/10">
+      <div className="relative overflow-hidden rounded-2xl border border-base-300/70 dark:border-white/10 bg-base-200/70 shadow-xl backdrop-blur">
+        <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary/40 via-secondary/40 to-accent/40" />
+
+        {/* PREVIEW 16:9 */}
+        <div className="relative w-full pt-[56%]">
+          <img
+            src={data.preview || `https://picsum.photos/seed/${encodeURIComponent(data.key)}/960/540`}
+            alt={`Preview ${data.title}`}
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            loading="lazy"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-base-200/70 via-transparent to-transparent" />
+        </div>
+
+        {/* highlight shimmer */}
+        <div className="pointer-events-none absolute -inset-x-4 -top-1 h-24 bg-gradient-to-b from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+
+        <div className="p-6 space-y-5">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="inline-flex items-center gap-3 min-w-0">
+              <span className="relative inline-grid h-11 w-11 shrink-0 place-items-center rounded-xl">
+                <span className="absolute -inset-[1px] rounded-xl bg-gradient-to-br from-primary/40 to-accent/40 opacity-60" aria-hidden />
+                <span className="relative inline-grid h-full w-full place-items-center rounded-xl bg-base-100 ring-1 ring-base-300/70 dark:ring-white/10">
+                  <Icon className="h-5 w-5 opacity-80" />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] uppercase tracking-wider rf-subtle">{p.category}</p>
-                  <h3 id={`title-${p.key}`} className="text-base font-semibold leading-tight break-words">
-                    {p.title}
-                  </h3>
-                  <p className="text-xs rf-subtle break-words">{p.subtitle}</p>
-                </div>
+              </span>
+              <div className="min-w-0">
+                <h3 id={`title-${data.key}`} className="text-lg font-semibold leading-tight break-words">
+                  {data.title}
+                </h3>
+                <p className="text-xs rf-subtle">Para: {data.for.join(" • ")}</p>
               </div>
-              <StatusBadge status={p.status} />
             </div>
+            {data.highlight && (
+              <Badge tone={data.badgeTone}>
+                <Star className="h-3 w-3 mr-1" />{data.highlight}
+              </Badge>
+            )}
+          </div>
 
-            {/* Showcase window */}
-            <motion.div
-              initial={false}
-              whileHover={reducedMotion ? undefined : { scale: 1.01 }}
-              className="relative overflow-hidden rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/60"
-            >
-              <div
-                className="flex items-center gap-1.5 border-b border-base-300/60 dark:border-white/10 bg-base-200/60 px-3 py-2"
-                aria-hidden
-              >
-                <span className="h-2.5 w-2.5 rounded-full bg-error/70" />
-                <span className="h-2.5 w-2.5 rounded-full bg-warning/70" />
-                <span className="h-2.5 w-2.5 rounded-full bg-success/70" />
-                <span className="ml-auto text-[10px] rf-subtle">/projects/{p.key}</span>
-              </div>
-              <div className={`h-36 w-full bg-gradient-to-r ${p.banner}`} />
-              {/* subtle noise */}
-              <svg className="pointer-events-none absolute inset-0 opacity-[0.06]" xmlns="http://www.w3.org/2000/svg">
-                <filter id="n">
-                  <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch" />
-                </filter>
-                <rect width="100%" height="100%" filter="url(#n)" />
-              </svg>
-            </motion.div>
+          {/* Resumen */}
+          <p className="text-sm leading-relaxed rf-muted">{data.short}</p>
 
-            {/* Description */}
-            <p className="text-sm leading-relaxed rf-muted break-words">{p.desc}</p>
-
-            {/* Tags */}
-            <div className="flex flex-wrap gap-2">
-              {p.tags.map((t: string) => (
-                <span
-                  key={t}
-                  className="inline-flex items-center gap-1 rounded-full border border-base-300/70 dark:border-white/10 bg-base-100/60 px-2.5 py-1 text-xs rf-muted"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary/70" aria-hidden />
-                  {t}
-                </span>
+          {/* Beneficios */}
+          <div className="rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/50 p-3">
+            <div className="text-xs rf-subtle mb-2 inline-flex items-center gap-1">
+              <ShieldCheck className="h-3.5 w-3.5" /> ¿Por qué te conviene?
+            </div>
+            <ul className="space-y-1.5 text-sm">
+              {data.benefits.map((b: string, i: number) => (
+                <li key={i} className="flex items-start gap-2">
+                  <span className="mt-1 h-1.5 w-1.5 rounded-full bg-primary/70" />
+                  <span>{b}</span>
+                </li>
               ))}
-            </div>
+            </ul>
+          </div>
 
-            {/* Metrics */}
-            <div className="rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/40">
-              <div className="grid grid-cols-2 divide-x divide-base-300/60 dark:divide-white/10">
-                {p.metrics.map((m: any) => (
-                  <MetricCell key={m.k} k={m.k} v={m.v} />
-                ))}
+          {/* Incluye / Extras */}
+          <div className="grid md:grid-cols-2 gap-3">
+            <div className="rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/50 p-3">
+              <div className="text-xs rf-subtle mb-2 inline-flex items-center gap-1">
+                <Award className="h-3.5 w-3.5" /> ¿Qué incluye?
               </div>
+              <ul className="space-y-1.5 text-sm">
+                {data.includes.map((x: string, i: number) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="mt-1 h-1.5 w-1.5 rounded-full bg-secondary/70" />
+                    <span>{x}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
+            <div className="rounded-xl border border-base-300/70 dark:border-white/10 bg-base-100/50 p-3">
+              <div className="text-xs rf-subtle mb-2 inline-flex items-center gap-1">
+                <SparklesIcon className="h-3.5 w-3.5" /> Extras (opcionales)
+              </div>
+              <ul className="space-y-1.5 text-sm">
+                {data.addons.map((x: string, i: number) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span className="mt-1 h-1.5 w-1.5 rounded-full bg-accent/70" />
+                    <span>{x}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
 
-            {/* Actions */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              { ["nutrition","inventory","social"].includes(p.key) ? (
-                <button onClick={() => onDemoClick ? onDemoClick(p) : null} className="btn btn-primary btn-sm gap-2" aria-label={`Demo de ${p.title}`}>
-                  <ExternalLink className="h-4 w-4" /> Demo
-                </button>
-              ) : (
-                <a href={p.links.demo} className="btn btn-primary btn-sm gap-2" aria-label={`Demo de ${p.title}`}>
-                  <ExternalLink className="h-4 w-4" /> Demo
-                </a>
-              ) }
-              <a href={p.links.case} className="btn btn-ghost btn-sm gap-2" aria-label={`Case study de ${p.title}`}>
-                <FileText className="h-4 w-4" /> Case study
+          {/* Footer */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="text-sm flex items-center gap-3">
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-4 w-4 opacity-80" /> {data.time}
+              </span>
+            </div>
+            <div className="flex gap-2">
+              {data.demoKey && (
+                <ShinyButton
+                  className="btn-primary btn-sm group"
+                  onClick={() => onOpenDemo(data.demoKey)}
+                  aria-label={`Ver demo de ${data.title}`}
+                >
+                  <Play className="h-4 w-4" /> Ver demo
+                </ShinyButton>
+              )}
+              <a className="btn btn-ghost btn-sm gap-2" href="#ejemplos" aria-label={`Ver ejemplos de ${data.title}`}>
+                <FileText className="h-4 w-4" /> Ver ejemplos
               </a>
-              <a href={p.links.repo} className="btn btn-ghost btn-sm gap-2" aria-label={`Repositorio de ${p.title}`}>
-                <Github className="h-4 w-4" /> Repo
+              <a
+                className="btn btn-ghost btn-sm gap-2"
+                href="https://wa.me/5210000000000?text=Hola,%20quiero%20cotizar%20mi%20sitio%20web."
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle className="h-4 w-4" /> Cotizar
               </a>
             </div>
           </div>
+
+          {/* Chips de confianza */}
+          <div className="pt-1 flex flex-wrap gap-2">
+            {data.highlight && <SoftBadge>Entrega {data.time}</SoftBadge>}
+            <SoftBadge>Responsive</SoftBadge>
+            <SoftBadge>SEO básico</SoftBadge>
+          </div>
         </div>
       </div>
+    </div>
+  );
+
+  return (
+    <motion.article
+      variants={item}
+      whileHover={reducedMotion ? undefined : { y: -4 }}
+      className="group relative outline-none"
+      tabIndex={0}
+      role="article"
+      aria-labelledby={`title-${data.key}`}
+    >
+      <div className="relative">{Card}</div>
     </motion.article>
   );
 }
 
-class DemoErrorBoundary extends React.Component<Record<string, unknown>, { hasError: boolean; error: any }> {
-  constructor(props: Record<string, unknown>) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-  static getDerivedStateFromError(err: any) { return { hasError: true, error: err }; }
-  componentDidCatch(err: any) { console.error('Demo render error', err); }
-  render() {
-    if (this.state.hasError) return <div className="p-6 text-center text-error">Error al renderizar el demo.</div>;
-    return (this.props as any).children;
-  }
+// Small Item + SimpleExplainer helpers used in the page below
+function Item({ id, icon: Ico, title, children }: { id: string; icon: any; title: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="rounded-xl border border-base-300/70 dark:border-white/10 p-4">
+      <div className="flex items-start gap-3">
+        <Ico className="h-5 w-5 opacity-80 mt-1" />
+        <div className="grow">
+          <div className="flex items-center gap-2">
+            <h4 className="font-semibold">{title}</h4>
+            <button className="ml-auto btn btn-ghost btn-xs" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={id}>
+              {open ? <ChevronDown /> : <ChevronRight />}
+            </button>
+          </div>
+          {open && <div id={id} className="mt-2 text-sm rf-muted">{children}</div>}
+        </div>
+      </div>
+    </div>
+  );
 }
 
+function SimpleExplainer() {
+  return (
+    <div className="grid lg:grid-cols-3 gap-4">
+      <Item id="quees" icon={Globe} title="¿Qué es una página web? (fácil)">
+        <ul className="space-y-1.5">
+          <li>• <b>Tu local en internet</b>: quién eres y qué ofreces.</li>
+          <li>• <b>Tu escaparate</b>: fotos, precios, menú o servicios.</li>
+          <li>• <b>Tu botón para vender</b>: WhatsApp, formulario o pagos.</li>
+        </ul>
+      </Item>
+      <Item id="quene" icon={ExternalLink} title="¿Qué necesito para tenerla?">
+        <ul className="space-y-1.5">
+          <li>• <b>Dominio</b>: tu nombre (.com/.com.mx)</li>
+          <li>• <b>Hosting</b>: dónde vive tu sitio</li>
+          <li>• <b>Contenido</b>: fotos y textos claros</li>
+        </ul>
+        <p className="mt-2">Si quieres, yo te ayudo con dominio/hosting y te asesoro con el contenido.</p>
+      </Item>
+      <Item id="flujo" icon={LayoutList} title="¿Cómo trabajamos (4 pasos)?">
+        <ol className="list-decimal list-inside space-y-1.5">
+          <li>Brief de 15–30 min</li>
+          <li>Propuesta + tiempos/costo</li>
+          <li>Construcción + ajustes</li>
+          <li>Publicación + mini-capacitación</li>
+        </ol>
+      </Item>
+    </div>
+  );
+}
 
-/* ======================= PAGE ======================= */
-export default function Projects() {
+/* ======================= Comparador ======================= */
+function ComparisonTable({ visible, setVisible }: { visible: boolean; setVisible: (v: boolean) => void }) {
+  const keys = OFFERS.map((o) => o.key);
+  if (!visible) {
+    return (
+      <button className="btn btn-ghost btn-sm gap-2" onClick={() => setVisible(true)}>
+        <Filter className="h-4 w-4" /> Ver comparador
+      </button>
+    );
+  }
+  return (
+    <motion.div initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="rounded-2xl border border-base-300/70 dark:border-white/10 overflow-x-auto">
+      <table className="table table-zebra text-sm">
+        <thead>
+          <tr>
+            <th className="min-w-[180px]">Características</th>
+            {OFFERS.map((o) => (
+              <th key={o.key} className="min-w-[140px]">{o.title}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {COMPARISON.map((row) => (
+            <tr key={row.key}>
+              <td className="font-medium">{row.label}</td>
+              {keys.map((k) => (
+                <td key={k} className="align-top">
+                  {COMPARISON_MATRIX[k]?.[row.key] ?? "—"}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="p-3 text-xs rf-subtle">
+        * Algunos extras (WhatsApp API, recordatorios, pasarelas de pago) requieren servicios de terceros.
+      </div>
+      <div className="p-3">
+        <button className="btn btn-ghost btn-sm" onClick={() => setVisible(false)}>Ocultar comparador</button>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ======================= Panel de DEMO (con skeleton) ======================= */
+function DemoSkeleton() {
+  return (
+    <div className="p-6 space-y-3">
+      <div className="h-6 w-40 rounded bg-base-300/60 animate-pulse" />
+      <div className="h-40 w-full rounded bg-base-300/60 animate-pulse" />
+      <div className="grid grid-cols-3 gap-3">
+        <div className="h-24 rounded bg-base-300/60 animate-pulse" />
+        <div className="h-24 rounded bg-base-300/60 animate-pulse" />
+        <div className="h-24 rounded bg-base-300/60 animate-pulse" />
+      </div>
+    </div>
+  );
+}
+
+function DemoPanel({ mode, DemoComponent, loading, error, onBack }: { mode: string | null; DemoComponent: any; loading: boolean; error: string | null; onBack: () => void; }) {
+  const titles: Record<string, string> = { nutrition: "Demo: App Nutrición", inventory: "Demo: Gestión de Inventarios", social: "Demo: Red Social / Comunidad" };
+  if (!mode) return null;
+  return (
+    <div className="mb-8" id="demo">
+      <div className="mb-4 flex items-center gap-2">
+        <button className="btn btn-ghost btn-sm" onClick={onBack}><ArrowLeft className="h-4 w-4" /> Volver</button>
+        <h3 className="text-lg font-semibold">{titles[mode] || "Demo"}</h3>
+      </div>
+      <div className="relative rounded-xl border border-base-300 bg-base-100 p-0 overflow-hidden">
+        {/* borde animado sutil */}
+        <div aria-hidden className="absolute -inset-[1px] rounded-xl bg-[conic-gradient(from_90deg,theme(colors.primary/15),theme(colors.secondary/15),theme(colors.accent/15),theme(colors.primary/15))] blur-xl" />
+        <div className="relative">
+          {loading ? (
+            <DemoSkeleton />
+          ) : error ? (
+            <div className="p-6 text-sm text-center text-error">{error}</div>
+          ) : DemoComponent ? (
+            <div className="rounded-xl overflow-hidden">
+              <DemoErrorBoundary>
+                <DemoComponent />
+              </DemoErrorBoundary>
+            </div>
+          ) : (
+            <div className="p-6 text-center rf-subtle">Presiona “Ver demo”.</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ======================= Página principal ======================= */
+export default function OfertasWebConDemos() {
   const reducedMotion = useReducedMotion();
-  const [demoMode, setDemoMode] = useState<string | null>(null);
-  const [DemoComponent, setDemoComponent] = useState<React.ComponentType<any> | null>(null);
-  const [demoError, setDemoError] = useState<string | null>(null);
-  const [demoLoading, setDemoLoading] = useState<boolean>(false);
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("Todas");
-  const [sort, setSort] = useState("relevance");
-  const [layout, setLayout] = useState("grid");
-  const [activeTags, setActiveTags] = useState<Set<string>>(new Set());
-  const [highlight, setHighlight] = useState<string | null>(null);
+  const [audience, setAudience] = useState("Todos");
+  const [showComparison, setShowComparison] = useState(false);
 
-  const debouncedQuery = useDebouncedValue(query, 350);
+  // Estado de demos
+  const [demoMode, setDemoMode] = useState<string | null>(null); // 'nutrition' | 'inventory' | 'social' | null
+  const [DemoComponent, setDemoComponent] = useState<any>(null);
+  const [demoError, setDemoError] = useState<string | null>(null);
+  const [demoLoading, setDemoLoading] = useState(false);
 
-  const allTags = useMemo(() => Array.from(new Set(PROJECTS.flatMap(p => p.tags))).sort(), []);
-  const categories = useMemo(() => ["Todas", ...Array.from(new Set(PROJECTS.map(p => p.category)))], []);
+  // Autoscroll a demo
+  useEffect(() => {
+    if (!demoMode) return;
+    const el = document.getElementById("demo");
+    if (el) el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+  }, [demoMode, reducedMotion]);
 
+  // Query params (opcional)
   useEffect(() => {
     try {
-      const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : "");
-      const q = params.get('q');
-      const c = params.get('cat');
-      const s = params.get('sort');
-      const l = params.get('layout');
-      const t = params.get('tags');
-      const proj = params.get('project');
+      const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+      const q = params.get("q"); const aud = params.get("aud");
       if (q) setQuery(q);
-      if (c) setCategory(c);
-      if (s) setSort(s);
-      if (l) setLayout(l);
-      if (t) setActiveTags(new Set(t.split(',').filter(Boolean)));
-      if (proj) setHighlight(proj);
-    } catch {}
-    try {
-      const raw = typeof window !== 'undefined' ? window.localStorage.getItem('rf_projects_ui') : null;
-      if (raw) {
-        const saved = JSON.parse(raw);
-        if (saved.layout) setLayout(saved.layout);
-      }
+      if (aud) setAudience(aud);
     } catch {}
   }, []);
-
-  const loadNutritionDemo = useCallback(async () => {
-    setDemoError(null);
-    setDemoLoading(true);
-    try {
-      // dynamic import executed only on user action — if it fails (missing deps), we catch and show instructions
-      // @ts-ignore: optional runtime module, may not have types in this repo
-      const mod = await import("./NutriPanelPro.jsx");
-      const Comp = mod.default || mod;
-      // store the component constructor and switch mode
-      setDemoComponent(() => (typeof Comp === "function" ? Comp : null));
-      setDemoMode('nutrition');
-    } catch (err: any) {
-      console.error("Failed loading NutriPanelPro demo:", err);
-      setDemoError("Falta la dependencia 'recharts'. Instala con: npm install recharts --save");
-    } finally {
-      setDemoLoading(false);
-    }
-  }, []);
-
-  const loadInventoryDemo = useCallback(async () => {
-    setDemoError(null);
-    setDemoLoading(true);
-    try {
-      // @ts-ignore: runtime-only module
-      const mod = await import("./InventoryManagerPro.jsx");
-      const Comp = mod.default || mod;
-      setDemoComponent(() => (typeof Comp === "function" ? Comp : null));
-      setDemoMode('inventory');
-    } catch (err: any) {
-      console.error("Failed loading InventoryManagerPro demo:", err);
-      setDemoError("No se pudo cargar el demo de inventarios.");
-    } finally {
-      setDemoLoading(false);
-    }
-  }, []);
-
-  const loadSocialDemo = useCallback(async () => {
-    setDemoError(null);
-    setDemoLoading(true);
-    try {
-      // @ts-ignore: runtime-only module
-  const mod = await import("./redsocial/demosocial");
-      const Comp = (mod as any).SocialDemo || (mod as any).default;
-      setDemoComponent(() => (typeof Comp === "function" ? Comp : null));
-      setDemoMode('social');
-    } catch (err: any) {
-      console.error("Failed loading Social demo:", err);
-      setDemoError("No se pudo cargar el demo de red social.");
-    } finally {
-      setDemoLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     try {
       const params = new URLSearchParams();
-      if (debouncedQuery) params.set('q', debouncedQuery);
-      if (category && category !== 'Todas') params.set('cat', category);
-      if (sort !== 'relevance') params.set('sort', sort);
-      if (layout !== 'grid') params.set('layout', layout);
-      if (activeTags.size) params.set('tags', Array.from(activeTags).join(','));
+      if (query) params.set("q", query);
+      if (audience !== "Todos") params.set("aud", audience);
       const q = params.toString();
       const url = q ? `?${q}` : window.location.pathname;
-      window.history.replaceState({}, '', url);
-      window.localStorage.setItem('rf_projects_ui', JSON.stringify({ layout }));
+      window.history.replaceState({}, "", url);
     } catch {}
-  }, [debouncedQuery, category, sort, layout, activeTags]);
-
-  useEffect(() => {
-    if (!highlight) return;
-    const id = setTimeout(() => setHighlight(null), 2000);
-    return () => clearTimeout(id);
-  }, [highlight]);
-
-  const toggleTag = (tag: string) => {
-    setActiveTags((prev) => {
-      const next = new Set(prev);
-      next.has(tag) ? next.delete(tag) : next.add(tag);
-      return next;
-    });
-  };
+  }, [query, audience]);
 
   const filtered = useMemo(() => {
-    let list = PROJECTS
-      .filter((p) => (category === "Todas" ? true : p.category === category))
-      .filter((p) => (p.title + p.subtitle + p.desc + p.tags.join(" ")).toLowerCase().includes(debouncedQuery.toLowerCase()));
+    const q = query.toLowerCase().trim();
+    return OFFERS.filter((o) => (audience === "Todos" ? true : o.for.includes(audience)))
+      .filter((o) => (q ? (o.title + " " + o.short + " " + o.benefits.join(" ") + " " + o.includes.join(" ")).toLowerCase().includes(q) : true));
+  }, [query, audience]);
 
-    if (activeTags.size) {
-      list = list.filter((p) => p.tags.some((t) => activeTags.has(t)));
-    }
-
-    if (sort === "status") {
-      const order: Record<string, number> = { Producción: 0, Beta: 1, "En desarrollo": 2 };
-      list = [...list].sort((a, b) => (order[a.status as string] ?? 9) - (order[b.status as string] ?? 9));
-    }
-    if (sort === "az") list = [...list].sort((a, b) => a.title.localeCompare(b.title));
-    return list;
-  }, [category, debouncedQuery, sort, activeTags]);
-
-  const onKeyOpen = useCallback((e: any, url?: string) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      if (url) window.location.assign(url);
+  /* ========== Carga dinámica de DEMOS (mismas rutas que tu proyecto) ========== */
+  const openDemo = useCallback(async (key: string) => {
+    setDemoError(null);
+    setDemoLoading(true);
+    try {
+      let Comp: any = null;
+      if (key === "nutrition") {
+        const mod = await import("./NutriPanelPro.jsx");
+        Comp = (mod as any).default || mod;
+        setDemoMode("nutrition");
+      } else if (key === "inventory") {
+        const mod = await import("./InventoryManagerPro.jsx");
+        Comp = (mod as any).default || mod;
+        setDemoMode("inventory");
+      } else if (key === "onepage") {
+        const mod = await import("./demos/OnepageDemo");
+        Comp = (mod as any).default || mod;
+        setDemoMode("onepage");
+      } else if (key === "catalog") {
+        const mod = await import("./demos/CatalogDemo");
+        Comp = (mod as any).default || mod;
+        setDemoMode("catalog");
+      } else if (key === "store") {
+        const mod = await import("./demos/StoreDemo");
+        Comp = (mod as any).default || mod;
+        setDemoMode("store");
+      } else if (key === "reservas") {
+        const mod = await import("./demos/ReservationsDemo");
+        Comp = (mod as any).default || mod;
+        setDemoMode("reservas");
+      } else if (key === "portfolio") {
+        const mod = await import("./demos/PortfolioDemo");
+        Comp = (mod as any).default || mod;
+        setDemoMode("portfolio");
+      } else if (key === "social") {
+        const mod = await import("./redsocial/demosocial");
+        Comp = (mod as any).SocialDemo || (mod as any).default || mod;
+        setDemoMode("social");
+      }
+      setDemoComponent(() => (typeof Comp === "function" ? Comp : null));
+    } catch (err: any) {
+      console.error("Failed loading demo:", err);
+      setDemoError(
+        key === "nutrition"
+          ? "Falta la dependencia 'recharts'. Instálala con: npm install recharts --save"
+          : "No se pudo cargar el demo."
+      );
+    } finally {
+      setDemoLoading(false);
     }
   }, []);
 
-  const copyFilterLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-    } catch {}
+  const closeDemo = () => {
+    setDemoMode(null);
+    setDemoComponent(null);
+    setDemoError(null);
   };
 
+  // Conteo animado de resultados
+  const ResultCount = () => (
+    <motion.span key={filtered.length} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="inline-block">
+      {filtered.length}
+    </motion.span>
+  );
+
   return (
-    <section id="projects" className="relative py-16">
+    <section id="ofertas" className="relative py-12 bg-gradient-to-b from-base-200/60 to-base-300/40">
+      
       <div className="mx-auto max-w-7xl px-6">
-        {/* heading */}
-        <div className="mb-6 flex flex-col gap-4 md:mb-8 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h2 className="text-3xl md:text-4xl font-black tracking-tight">Proyectos destacados</h2>
-            <p className="mt-2 text-sm rf-subtle">Selección con foco en rendimiento, accesibilidad y escala.</p>
+        {/* HERO */}
+        <div className="mb-8 md:mb-10 relative">
+          <div className="inline-flex items-center gap-2 text-xs rf-subtle mb-2">
+            <ShieldCheck className="h-4 w-4" /> Sitios claros que convierten
           </div>
-
-          {/* toolbar */}
-          <div className="flex flex-wrap items-center gap-2 md:gap-3">
-            <div className="join">
-              <span className="btn join-item btn-ghost btn-sm gap-2"><Filter className="h-4 w-4" /> Filtros</span>
-              <select className="select join-item select-sm" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filtrar por categoría">
-                {categories.map((c) => (<option key={c} value={c}>{c}</option>))}
-              </select>
-              <select className="select join-item select-sm" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar">
-                <option value="relevance">Relevancia</option>
-                <option value="status">Estado</option>
-                <option value="az">A → Z</option>
-              </select>
-            </div>
-
-            <label className="input input-sm input-bordered hidden sm:flex items-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="h-4 w-4 opacity-70" aria-hidden>
-                <path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zM9.5 14C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
-              </svg>
-              <input type="text" className="grow" placeholder="Buscar..." value={query} onChange={(e) => setQuery(e.target.value)} />
-            </label>
-
-            <div className="join">
-              <button className="btn btn-xs join-item" onClick={() => setLayout("grid")} aria-pressed={layout === "grid"} data-active={layout === "grid"}>Grid</button>
-              <button className="btn btn-xs join-item" onClick={() => setLayout("masonry")} aria-pressed={layout === "masonry"} data-active={layout === "masonry"}>Masonry</button>
-            </div>
-
-            <button className="btn btn-ghost btn-xs" onClick={copyFilterLink} title="Copiar enlace de filtros">Compartir</button>
+          <h1 className="text-3xl md:text-4xl font-black tracking-tight">
+            Sitios web para <span className="text-primary">PYMES</span> y <span className="text-secondary">alumnos</span> — explicado fácil
+          </h1>
+          <p className="mt-2 text-sm md:text-base rf-muted max-w-3xl">
+            Elige un paquete, entiende qué incluye y mira una demo real cuando aplique.
+          </p>
+          {/* chips hero */}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <SoftBadge>Entrega ágil</SoftBadge>
+            <SoftBadge>Optimizado para móvil</SoftBadge>
+            <SoftBadge>Dominio/hosting opcionales</SoftBadge>
           </div>
         </div>
 
-        {/* chips de tags */}
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          {allTags.map((t) => (
-            <button
-              key={t}
-              className={`badge badge-outline cursor-pointer select-none ${activeTags.has(t) ? "badge-primary" : ""}`}
-              onClick={() => toggleTag(t)}
-            >
-              {t}
-            </button>
-          ))}
-          {activeTags.size > 0 && (
-            <button className="btn btn-ghost btn-xs" onClick={() => setActiveTags(new Set())}>Limpiar</button>
-          )}
+        {/* EXPLICADOR */}
+        <div className="mb-8">
+          <SimpleExplainer />
         </div>
 
-        <div className="mb-4 text-xs rf-subtle" aria-live="polite">
-          {filtered.length} resultado{filtered.length !== 1 ? "s" : ""}
+        {/* TOOLBAR */}
+        <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="join">
+            <span className="btn join-item btn-ghost btn-sm gap-2"><Filter className="h-4 w-4" /> Filtros</span>
+            <select className="select join-item select-sm" value={audience} onChange={(e) => setAudience((e.target as HTMLSelectElement).value)} aria-label="Filtrar por audiencia">
+              {["Todos", "PYME", "Alumno"].map((c) => (<option key={c} value={c}>{c}</option>))}
+            </select>
+          </div>
+          <label className="input input-sm input-bordered hidden sm:flex items-center gap-2 max-w-md">
+            <Search className="h-4 w-4 opacity-70" aria-hidden />
+            <input type="text" className="grow" placeholder="Buscar paquete, beneficio o función…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
         </div>
 
-        {/* LAYOUT */}
-        {demoMode === 'nutrition' ? (
-          <div className="mb-8">
-            <div className="mb-4 flex items-center gap-2">
-              <button className="btn btn-ghost btn-sm" onClick={() => { setDemoMode(null); setDemoComponent(null); setDemoError(null); }}>← Volver</button>
-              <h3 className="text-lg font-semibold">Demo: App Nutrición</h3>
+        {/* COMPARADOR */}
+        <div className="mb-6">
+          <ComparisonTable visible={showComparison} setVisible={setShowComparison} />
+        </div>
+
+        {/* PANEL DE DEMO (si hay) */}
+        <DemoPanel mode={demoMode} DemoComponent={DemoComponent} loading={demoLoading} error={demoError} onBack={closeDemo} />
+
+        {/* LISTA DE OFERTAS */}
+        <div className="mb-3 text-xs rf-subtle" aria-live="polite">
+          <ResultCount /> resultado{filtered.length !== 1 ? "s" : ""}
+        </div>
+        <motion.div variants={container} initial="hidden" animate="show" role="list" className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <AnimatePresence>
+            {filtered.map((p) => (
+              <OfferCard key={p.key} data={p} reducedMotion={!!reducedMotion} onOpenDemo={openDemo} />
+            ))}
+          </AnimatePresence>
+        </motion.div>
+
+        {/* CTA FINAL */}
+        <div className="mt-10 rounded-2xl border border-base-300/70 dark:border-white/10 bg-base-200/60 p-6 md:p-8 relative overflow-hidden">
+          <div aria-hidden className="pointer-events-none absolute -inset-[1px] rounded-2xl bg-[conic-gradient(from_0deg,theme(colors.primary/10),theme(colors.secondary/10),theme(colors.accent/10),theme(colors.primary/10))] blur-2xl" />
+          <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <h3 className="text-xl font-bold">¿No sabes cuál elegir?</h3>
+              <p className="text-sm rf-muted max-w-2xl">
+                Escríbeme por WhatsApp y en 10 minutos te sugiero el paquete ideal según tu negocio o proyecto escolar.
+              </p>
             </div>
-            <div className="rounded-lg border border-base-300 bg-base-100 p-4">
-              {demoLoading ? (
-                <div className="p-8 text-center">Cargando demo…</div>
-              ) : demoError ? (
-                <div className="p-6 text-sm text-center text-error">{demoError}</div>
-              ) : DemoComponent ? (
-                <div className="rounded-lg overflow-hidden">
-                  <DemoErrorBoundary>
-                    <DemoComponent />
-                  </DemoErrorBoundary>
-                </div>
-              ) : (
-                <div className="p-6 text-center rf-subtle">Presiona Demo para cargar la aplicación de nutrición.</div>
-              )}
-            </div>
+            <ShinyButton className="btn-primary btn-lg group" onClick={() => window.open("https://wa.me/5210000000000?text=Hola,%20necesito%20ayuda%20para%20elegir%20mi%20sitio%20web.", "_blank")}> 
+              <MessageCircle className="h-5 w-5" /> Hablar por WhatsApp
+            </ShinyButton>
           </div>
-  ) : demoMode === 'inventory' ? (
-          <div className="mb-8">
-            <div className="mb-4 flex items-center gap-2">
-              <button className="btn btn-ghost btn-sm" onClick={() => { setDemoMode(null); setDemoComponent(null); setDemoError(null); }}>← Volver</button>
-              <h3 className="text-lg font-semibold">Demo: Gestión de Inventarios</h3>
-            </div>
-            <div className="rounded-lg border border-base-300 bg-base-100 p-4">
-              {demoLoading ? (
-                <div className="p-8 text-center">Cargando demo…</div>
-              ) : demoError ? (
-                <div className="p-6 text-sm text-center text-error">{demoError}</div>
-              ) : DemoComponent ? (
-                <div className="rounded-lg overflow-hidden">
-                  <DemoErrorBoundary>
-                    <DemoComponent />
-                  </DemoErrorBoundary>
-                </div>
-              ) : (
-                <div className="p-6 text-center rf-subtle">Presiona Demo para cargar la aplicación de inventarios.</div>
-              )}
-            </div>
+        </div>
+
+        {/* FAQ */}
+        <div className="mt-10">
+          <h3 className="text-xl font-bold mb-3">Preguntas frecuentes</h3>
+          <div className="join join-vertical w-full">
+            {[
+              { q: "¿El precio incluye dominio y hosting?", a: "Pueden añadirse como extra. Si ya tienes, uso los tuyos. Si no, te ayudo a contratar a tu nombre." },
+              { q: "¿Puedo pagar en partes?", a: "Sí. Usualmente 50% inicio y 50% al publicar. Para alumnos puedo ajustar." },
+              { q: "¿Qué pasa si después quiero cambiar fotos o precios?", a: "Dejo todo listo para cambios básicos. En paquetes con panel podrás editar tú; en otros, te enseño o lo hago por ti." },
+              { q: "¿Cuánto tarda?", a: "Depende del paquete y de qué tan rápido tengamos textos/fotos. En cada tarjeta ves el tiempo estimado." },
+              { q: "¿Y si no me gusta el diseño?", a: "Siempre muestro una propuesta y hacemos ajustes. La idea es que te represente y convierta clientes." },
+            ].map((x, i) => (
+              <div key={i} className="collapse collapse-arrow join-item border border-base-300/60">
+                <input type="checkbox" defaultChecked={i === 0} />
+                <div className="collapse-title text-base font-medium">{x.q}</div>
+                <div className="collapse-content text-sm rf-muted">{x.a}</div>
+              </div>
+            ))}
           </div>
-        ) : demoMode === 'social' ? (
-          <div className="mb-8">
-            <div className="mb-4 flex items-center gap-2">
-              <button className="btn btn-ghost btn-sm" onClick={() => { setDemoMode(null); setDemoComponent(null); setDemoError(null); }}>← Volver</button>
-              <h3 className="text-lg font-semibold">Demo: Red Social</h3>
-            </div>
-            <div className="rounded-lg border border-base-300 bg-base-100 p-0">
-              {demoLoading ? (
-                <div className="p-8 text-center">Cargando demo…</div>
-              ) : demoError ? (
-                <div className="p-6 text-sm text-center text-error">{demoError}</div>
-              ) : DemoComponent ? (
-                <div className="rounded-lg overflow-hidden">
-                  <DemoErrorBoundary>
-                    <DemoComponent />
-                  </DemoErrorBoundary>
-                </div>
-              ) : (
-                <div className="p-6 text-center rf-subtle">Presiona Demo para cargar la aplicación de red social.</div>
-              )}
-            </div>
-          </div>
-  ) : layout === "grid" ? (
-          <motion.div variants={container} initial="hidden" animate="show" role="list" className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            <AnimatePresence>
-              {filtered.map((p) => (
-  <ProjectCard key={p.key} p={p} reducedMotion={reducedMotion} onKeyOpen={onKeyOpen} onDemoClick={(proj: any) => { if (proj.key === 'nutrition') loadNutritionDemo(); if (proj.key === 'inventory') loadInventoryDemo(); if (proj.key === 'social') loadSocialDemo(); }} highlighted={highlight === p.key} />
-              ))}
-            </AnimatePresence>
-          </motion.div>
-        ) : (
-          <motion.div variants={container} initial="hidden" animate="show" role="list" className="columns-1 sm:columns-2 lg:columns-3 gap-8 [column-fill:_balance]">
-            <AnimatePresence>
-              {filtered.map((p) => (
-                <div key={p.key} className="mb-8 break-inside-avoid">
-  <ProjectCard p={p} reducedMotion={reducedMotion} onKeyOpen={onKeyOpen} onDemoClick={(proj: any) => { if (proj.key === 'nutrition') loadNutritionDemo(); if (proj.key === 'inventory') loadInventoryDemo(); if (proj.key === 'social') loadSocialDemo(); }} highlighted={highlight === p.key} />
-                </div>
-              ))}
-            </AnimatePresence>
-          </motion.div>
-  )}
+        </div>
+
+        {/* Nota */}
+        <div className="mt-6 text-xs rf-subtle">
+          Precios/tiempos estimados; pueden variar según alcance.<br />
+          <b>Tip:</b> fotos reales y textos claros aceleran la entrega y mejoran resultados.
+        </div>
       </div>
     </section>
   );
 }
+
+/* ======================= Estilos auxiliares (opcional) ======================= */
+/*
+En tu CSS global puedes añadir (o conservar):
+.rf-subtle { color: hsl(var(--bc) / .7); }
+.rf-muted  { color: hsl(var(--bc) / .85); }
+
+Y esta utilidad opcional para animación de giro lenta:
+@layer utilities {
+  .animate-spin-slow { animation: spin 8s linear infinite; }
+}
+*/

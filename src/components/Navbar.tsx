@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 import { FiMenu, FiX, FiSun, FiMoon } from "react-icons/fi";
 
-const normalizeTheme = (name) => {
+const normalizeTheme = (name?: string | null) => {
   if (!name) return "dark";
   const key = name.toLowerCase().replace(/[\s_-]+/g, "");
   return key === "cupcake" ? "cupcake" : "dark";
@@ -14,7 +14,7 @@ export default function Navbar() {
   const [theme, setTheme] = useState("dark");
 
   // Aplica tema en <html> (daisyUI) + clase 'dark' (Tailwind)
-  const applyTheme = (modeRaw) => {
+  const applyTheme = (modeRaw: string) => {
     const mode = normalizeTheme(modeRaw);
     const root = document.documentElement;
     root.setAttribute("data-theme", mode);
@@ -47,7 +47,7 @@ export default function Navbar() {
 
   // sync entre pestañas
   useEffect(() => {
-    const onStorage = (e) => {
+    const onStorage = (e: StorageEvent) => {
       if (e.key === "rf-theme") {
         const val = normalizeTheme(e.newValue);
         if (val === "dark" || val === "cupcake") setTheme(val);

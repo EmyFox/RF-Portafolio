@@ -302,9 +302,13 @@ export default function DemosocialAnimado() {
   }, []);
 
   const genPost = (): Post => {
-    const name = rand(NAME_POOL);
-    const avatar = rand(STOCK.avatars);
-    const imgs = [rand(STOCK.squares), rand(STOCK.squares), rand(STOCK.squares)];
+    const name: string = rand<string>(NAME_POOL as string[]);
+    const avatar: string = rand<string>(STOCK.avatars as string[]);
+    const imgs: string[] = [
+      rand<string>(STOCK.squares as string[]),
+      rand<string>(STOCK.squares as string[]),
+      rand<string>(STOCK.squares as string[]),
+    ];
     return {
       id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       author: name,
@@ -332,7 +336,7 @@ export default function DemosocialAnimado() {
   useEffect(() => { x.set(idx * 20); }, [idx]); // 20% por paso
 
   return (
-    <div className="w-full min-h-screen grid place-items-center bg-base-200 p-4">
+    <div className="w-full min-h-screen grid place-items-center bg-base-200 p-4 rounded-xl">
       <PhoneFrame>
         {/* Status Bar */}
         <div className="h-6 px-3 flex items-center justify-between text-xs text-base-content/70 bg-base-100/70 rounded-t-2xl" style={{ backdropFilter: qs.blur ? "blur(6px)" : "none" }}>
@@ -410,7 +414,7 @@ export default function DemosocialAnimado() {
         </motion.div>
 
         {/* Content */}
-        <div ref={contentRef} className="flex-1 overflow-y-auto bg-base-100">
+        <div ref={contentRef} className="flex-1 overflow-y-auto bg-base-100 phone-scroll">
           <AnimatePresence mode="wait">
             {tab === "home" && (
               <motion.div
@@ -620,34 +624,79 @@ export default function DemosocialAnimado() {
 // ==================== Subcomponentes ====================
 function PhoneFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative">
-      {/* metal rim */}
-      <div
-        className="relative w-[360px] h-[740px] md:w-[390px] md:h-[844px] p-[10px] rounded-[3rem]
-                      bg-[linear-gradient(135deg,rgba(255,255,255,.6),rgba(0,0,0,.12))]
-                      shadow-[0_30px_80px_rgba(0,0,0,.35),inset_0_0_0_1px_rgba(255,255,255,.25)]
-                      ring-1 ring-black/10"
-      >
-        {/* side buttons (fake) */}
-        <div className="absolute left-[-6px] top-24 w-[4px] h-14 rounded-full bg-black/20" />
-        <div className="absolute left-[-6px] top-44 w-[4px] h-10 rounded-full bg-black/15" />
-        {/* screen */}
-        <div className="absolute inset-0 rounded-[2.6rem] overflow-hidden">
-          {/* dynamic island */}
-          <div className="absolute top-2 inset-x-0 z-30 flex justify-center">
-            <div
-              className="h-6 w-36 rounded-full bg-black/85 border border-white/10
-                            shadow-[0_8px_20px_rgba(0,0,0,.45)]"
-            />
+    <div className="w-full min-h-screen grid place-items-center bg-transparent p-4">
+      <style>{`
+        /* hide scrollbars for areas inside the phone */
+        .phone-screen, .phone-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+        .phone-screen::-webkit-scrollbar, .phone-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+      `}</style>
+
+      <div className="flex items-start gap-6 max-w-[1100px] w-full px-4">
+        {/* Panel izquierdo explicativo (solo en md+) */}
+        <div className="hidden md:flex md:flex-col md:gap-4 md:w-1/4 text-sm text-base-content/80">
+          <div className="bg-base-100/60 p-3 rounded-lg shadow-sm border border-base-300/50">
+            <h3 className="font-medium mb-1">Navegación</h3>
+            <p className="text-xs">Usa la barra inferior para cambiar entre Inicio, Buscar, Nuevo, Reels y Perfil. La píldora muestra la pestaña activa.</p>
           </div>
-          {/* inner screen glass + subtle inner shadow */}
+          <div className="bg-base-100/60 p-3 rounded-lg shadow-sm border border-base-300/50">
+            <h3 className="font-medium mb-1">Historias</h3>
+            <p className="text-xs">Toca una historia para verla. Las no vistas aparecen con un degradado colorido.</p>
+          </div>
+          <div className="bg-base-100/60 p-3 rounded-lg shadow-sm border border-base-300/50">
+            <h3 className="font-medium mb-1">Interacciones</h3>
+            <p className="text-xs">Doble tap para dar like con animación; comparte o guarda publicaciones desde las acciones.</p>
+          </div>
+        </div>
+
+        {/* Phone wrapper (reducido) */}
+        <div className="relative mx-auto">
           <div
-            className="absolute inset-0 rounded-[2.6rem] bg-base-100 flex flex-col
-                          shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]"
+            className="relative w-[300px] h-[620px] md:w-[330px] md:h-[720px] p-[8px] rounded-[2.4rem]
+                       bg-[linear-gradient(135deg,rgba(255,255,255,.6),rgba(0,0,0,.12))]
+                       shadow-[0_20px_60px_rgba(0,0,0,.28),inset_0_0_0_1px_rgba(255,255,255,.2)]
+                       ring-1 ring-black/10"
           >
-            {children}
+            {/* side buttons slightly inward to respect padding */}
+            <div className="absolute left-[-5px] top-24 w-[3px] h-10 rounded-full bg-black/20" />
+            <div className="absolute left-[-5px] top-44 w-[3px] h-7 rounded-full bg-black/15" />
+
+            {/* screen */}
+            <div className="absolute inset-0 rounded-[2rem] overflow-hidden">
+              {/* dynamic island */}
+              <div className="absolute top-3 inset-x-0 z-30 flex justify-center pointer-events-none">
+                <div
+                  className="h-6 w-32 rounded-full bg-black/85 border border-white/10
+                             shadow-[0_6px_16px_rgba(0,0,0,.35)]"
+                />
+              </div>
+
+              {/* inner screen glass + subtle inner shadow
+                  children go into a padded safe area (phone-screen) to avoid touching rounded corners */}
+              <div className="absolute inset-0 rounded-[2rem] bg-base-100 flex flex-col shadow-[inset_0_0_0_1px_rgba(0,0,0,.06)]">
+                <div className="h-full w-full p-3 md:p-4 flex flex-col overflow-hidden phone-screen">
+                  {children}
+                </div>
+              </div>
+
+              <div className="pointer-events-none absolute inset-0 rounded-[2rem] bg-gradient-to-b from-white/10 to-transparent" />
+            </div>
           </div>
-          <div className="pointer-events-none absolute inset-0 rounded-[2.6rem] bg-gradient-to-b from-white/10 to-transparent" />
+        </div>
+
+        {/* Panel derecho explicativo (solo en md+) */}
+        <div className="hidden md:flex md:flex-col md:gap-4 md:w-1/4 text-sm text-base-content/80">
+          <div className="bg-base-100/60 p-3 rounded-lg shadow-sm border border-base-300/50">
+            <h3 className="font-medium mb-1">Mensajería</h3>
+            <p className="text-xs">Accede al drawer de mensajes desde el icono de la esquina superior. Reacciona y envía multimedia.</p>
+          </div>
+          <div className="bg-base-100/60 p-3 rounded-lg shadow-sm border border-base-300/50">
+            <h3 className="font-medium mb-1">Editor</h3>
+            <p className="text-xs">En "Nuevo" puedes ajustar aspecto, zoom, brillo y saturación antes de publicar.</p>
+          </div>
+          <div className="bg-base-100/60 p-3 rounded-lg shadow-sm border border-base-300/50">
+            <h3 className="font-medium mb-1">Ajustes rápidos</h3>
+            <p className="text-xs">Prueba el modo oscuro y el blur UI desde Ajustes → Ajustes rápidos.</p>
+          </div>
         </div>
       </div>
     </div>
@@ -1405,7 +1454,7 @@ function ProfileTab({
               exit={{ y: 40, opacity: 0 }}
             >
               <div className="mx-auto w-12 h-1.5 rounded-full bg-base-300 mb-3"></div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-3">
                 <span className="font-medium">Editar perfil</span>
                 <button className="btn btn-ghost btn-xs" onClick={() => setEditing(false)}>
                   <X className="w-4 h-4" />
@@ -1444,6 +1493,7 @@ function ChatDrawer({ chats, setChats, onClose }: { chats: Chat[]; setChats: (fn
   const [msg, setMsg] = useState("");
   const [likedMsgs, setLikedMsgs] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
+  const [actionsOpen, setActionsOpen] = useState(false); // nuevo: menu de acciones en header
 
   const send = () => {
     const t = msg.trim();
@@ -1484,7 +1534,7 @@ function ChatDrawer({ chats, setChats, onClose }: { chats: Chat[]; setChats: (fn
         transition={{ type: "spring", stiffness: 420, damping: 32 }}
       >
         {/* Header */}
-        <div className="h-12 px-3 flex items-center gap-3 border-b border-base-300/60 bg-base-100/90 backdrop-blur">
+        <div className="h-12 px-3 flex items-center gap-3 border-b border-base-300/60 bg-base-100/90 backdrop-blur relative">
           {view === "thread" ? (
             <>
               <button
@@ -1497,26 +1547,43 @@ function ChatDrawer({ chats, setChats, onClose }: { chats: Chat[]; setChats: (fn
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <Avatar src={activeChat?.avatar} alt={activeChat?.name || "Chat"} size={10} />
                 <div className="min-w-0">
                   <div className="font-medium truncate">{activeChat?.name || "Chat"}</div>
                   <div className="text-xs text-base-content/60">Activo</div>
                 </div>
               </div>
+
+              {/* action buttons: ocultar algunos en pantallas pequeñas, agrupar en "More" */}
               <div className="ml-auto flex items-center gap-1">
-                <button className="btn btn-ghost btn-sm" aria-label="Videollamada" onClick={()=>{}}>
+                {/* mantener un par de acciones visibles en sm+; en xs se ocultan para evitar overflow */}
+                <button className="btn btn-ghost btn-sm hidden sm:inline-flex" aria-label="Videollamada" onClick={()=>{}}>
                   <Video className="w-5 h-5" />
                 </button>
-                <button className="btn btn-ghost btn-sm" aria-label="Llamada" onClick={()=>{}}>
+                <button className="btn btn-ghost btn-sm hidden sm:inline-flex" aria-label="Llamada" onClick={()=>{}}>
                   <Phone className="w-5 h-5" />
                 </button>
-                <button className="btn btn-ghost btn-sm" aria-label="Info">
-                  <Info className="w-5 h-5" />
-                </button>
-                <button className="btn btn-ghost btn-sm" onClick={onClose}>
-                  Cerrar
-                </button>
+
+                {/* More button siempre visible */}
+                <div className="relative">
+                  <button className="btn btn-ghost btn-sm" onClick={() => setActionsOpen((s) => !s)} aria-expanded={actionsOpen} aria-label="Más acciones">
+                    <MoreHorizontal className="w-5 h-5" />
+                  </button>
+                  {actionsOpen && (
+                    <div className="absolute right-0 mt-2 w-40 bg-base-100 border border-base-300 rounded-md shadow-lg z-50">
+                      <button className="w-full text-left px-3 py-2 hover:bg-base-200" onClick={()=>{ /* ejemplo: abrir info */ setActionsOpen(false); }}>
+                        Info
+                      </button>
+                      <button className="w-full text-left px-3 py-2 hover:bg-base-200" onClick={()=>{ /* ejemplo: iniciar llamada */ setActionsOpen(false); }}>
+                        Llamar
+                      </button>
+                      <button className="w-full text-left px-3 py-2 hover:bg-base-200" onClick={()=>{ onClose(); setActionsOpen(false); }}>
+                        Cerrar
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </>
           ) : (
@@ -1537,7 +1604,7 @@ function ChatDrawer({ chats, setChats, onClose }: { chats: Chat[]; setChats: (fn
               <div className="p-2">
                 <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar" className="input input-bordered w-full rounded-full" />
               </div>
-              <div className="flex-1 overflow-y-auto px-2 pb-2">
+              <div className="flex-1 overflow-y-auto px-2 pb-2 phone-scroll">
                 <ul className="space-y-2">
                   {filtered.map((c) => (
                     <li key={c.id}>
@@ -1570,7 +1637,7 @@ function ChatDrawer({ chats, setChats, onClose }: { chats: Chat[]; setChats: (fn
           {view === "thread" && activeChat && (
             <div className="h-full flex flex-col">
               {/* messages */}
-              <div className="flex-1 overflow-y-auto p-3 space-y-3">
+              <div className="flex-1 overflow-y-auto p-3 space-y-3 phone-scroll">
                 {activeChat.messages.map((m, idx) => {
                   const mine = m.from === "yo";
                   const lastOwn = mine && idx === activeChat.messages.length - 1;

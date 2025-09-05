@@ -69,6 +69,36 @@ const GlobalFix = memo(() => (
   `}</style>
 ));
 
+/* ========== Tema: sincroniza con la página (Navbar) ========== */
+function usePageTheme() {
+  const getTheme = () => {
+    try {
+      const root = document.documentElement;
+      const dt = root.getAttribute("data-theme");
+      if (dt === "cupcake" || dt === "dark") return dt;
+      return root.classList.contains("dark") ? "dark" : "cupcake";
+    } catch {
+      return "cupcake";
+    }
+  };
+  const [theme, setTheme] = useState(getTheme);
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === "rf-theme") {
+        setTheme(getTheme());
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    const mo = new MutationObserver(() => setTheme(getTheme()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      mo.disconnect();
+    };
+  }, []);
+  return theme; // "cupcake" | "dark"
+}
+
 /* ========== Autoplay al entrar a viewport ========== */
 function useAutoplayTrigger({ threshold = 0.45 } = {}) {
   const ref = useRef(null);
@@ -84,7 +114,7 @@ function useAutoplayTrigger({ threshold = 0.45 } = {}) {
 }
 
 /* ========== Shell DaisyUI con CLIPPING exacto (responsive) ========== */
-function PhoneShell({ children, borderClass = "" }) {
+function PhoneShell({ children, borderClass = "", theme = "cupcake" }) {
   const displayRef = useRef(null);
   const [maskR, setMaskR] = useState(null);
 
@@ -96,15 +126,21 @@ function PhoneShell({ children, borderClass = "" }) {
     setMaskR(r ? Math.max(0, r - 3) : 22); // micro-ajuste anti-halo
   }, []);
 
+  // Gradiente sutil diferente en claro/oscuro (para no "lavar" el fondo en claro)
+  // En cupcake evitamos tintes para respetar 100% la paleta del tema
+  const overlayCupcake = "bg-transparent";
+  const overlayDark = "bg-[radial-gradient(60%_40%_at_70%_18%,rgba(236,72,153,.06),transparent_65%),radial-gradient(55%_38%_at_28%_10%,rgba(79,70,229,.06),transparent_60%),radial-gradient(58%_40%_at_80%_62%,rgba(251,146,60,.05),transparent_65%)]";
+  const overlayClass = theme === "dark" ? overlayDark : overlayCupcake;
+
   return (
-    <div className={`mockup-phone ${borderClass} mx-auto`} style={{ width: 'min(320px, calc(100vw - 32px))' }}>
+    <div className={`mockup-phone ${borderClass} mx-auto`} style={{ width: 'min(320px, calc(100vw - 32px))' }} data-theme={theme}>
       <div className="mockup-phone-camera" />
       <div className="mockup-phone-display" ref={displayRef}>
         {/* Ratio compacto y estable */}
         <div className="relative w-full aspect-[9/17] md:aspect-[9/16] overflow-hidden shadow-[inset_0_0_0_1px_rgba(0,0,0,0.04)]" style={{ borderRadius: maskR ? `${maskR}px` : undefined }}>
-          {/* Fondo ultraligero */}
-          <div className="absolute inset-0 bg-[radial-gradient(60%_40%_at_70%_18%,rgba(236,72,153,.10),transparent_65%),radial-gradient(55%_38%_at_28%_10%,rgba(79,70,229,.10),transparent_60%),radial-gradient(58%_40%_at_80%_62%,rgba(251,146,60,.08),transparent_65%)]" />
-          <div className="absolute inset-0 bg-base-100/96" />
+          {/* Fondo ultraligero sensible a tema */}
+          <div className={`absolute inset-0 ${overlayClass}`} />
+          <div className="absolute inset-0 bg-base-100" />
           <div className="relative z-10 h-full">{children}</div>
         </div>
       </div>
@@ -486,6 +522,7 @@ function BottomNav({ active = 'home', onChange = () => {} }) {
 export default function SocialPhone() {
   const prefersReduced = useReducedMotion();
   const saveData = typeof navigator !== "undefined" && navigator.connection && navigator.connection.saveData;
+  const theme = usePageTheme();
 
   const user = useMemo(() => ({ handle: "leon_gto", avatar: img4x5("avatar-leon_gto-face", 128, 128), location: "León, Gto" }), []);
 
@@ -544,7 +581,10 @@ export default function SocialPhone() {
       <GlobalFix />
       <div ref={containerRef} className="grid place-items-center px-4 sm:px-0">
         <motion.div ref={phoneRef} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-          <PhoneShell borderClass="border-primary">
+          <PhoneShell
+            theme={theme}
+            borderClass={theme === "dark" ? "ring-1 ring-white/10" : "ring-1 ring-base-300/60"}
+          >
             {/* HUD */}
             <AnimatePresence>{toast && <Toast>{toast}</Toast>}</AnimatePresence>
             <AnimatePresence>{hint && <Hint>{hint}</Hint>}</AnimatePresence>
@@ -601,6 +641,7 @@ export default function SocialPhone() {
 export function SocialPhoneMobile() {
   const prefersReduced = useReducedMotion();
   const motionTransition = prefersReduced ? { duration: 0.001 } : { duration: UI_BASE, ease: UI_EASE };
+  const theme = usePageTheme();
 
   const user = useMemo(() => ({ handle: "leon_gto", avatar: img4x5("avatar-leon_gto-face", 128, 128), location: "León, Gto" }), []);
   const stories = useMemo(() => ([
@@ -620,7 +661,7 @@ export function SocialPhoneMobile() {
   return (
     <MotionConfig transition={motionTransition}>
       {/* No mockup-phone, sin contenedores que capten scroll. */}
-      <section className="mx-auto w-full max-w-[560px] touch-pan-y" style={{ touchAction: 'pan-y' }}>
+      <section className="mx-auto w-full max-w-[560px] touch-pan-y" style={{ touchAction: 'pan-y' }} data-theme={theme}>
         {/* Top bar sticky (no fixed) para no bloquear el scroll del documento */}
         <header className="sticky top-0 z-20 backdrop-blur bg-base-100/80 border-b border-base-300/60 dark:border-white/10">
           <div className="px-4 py-2 flex items-center justify-between">
